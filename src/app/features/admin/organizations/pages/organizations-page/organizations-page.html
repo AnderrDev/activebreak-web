@@ -1,0 +1,232 @@
+<h1 class="visually-hidden d-sm-none">Organizaciones</h1>
+<ab-page-header
+  class="d-none d-sm-block"
+  eyebrow="Administración"
+  title="Organizaciones"
+  subtitle="Empresas o instituciones a las que pertenecen los usuarios."
+>
+  <button type="button" class="btn btn-primary" (click)="startCreate()">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva organización
+  </button>
+</ab-page-header>
+
+<div class="d-flex align-items-center justify-content-between gap-2 mb-3 d-sm-none">
+  <p class="text-body-secondary mb-0">{{ count() }}</p>
+  <button
+    type="button"
+    class="btn btn-primary"
+    aria-label="Nueva organización"
+    (click)="startCreate()"
+  >
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nuevo
+  </button>
+</div>
+
+@switch (store.status()) {
+  @case ('error') {
+    <ab-api-alert [error]="store.error()" />
+    <button type="button" class="btn btn-outline-primary" (click)="reload()">Reintentar</button>
+  }
+  @case ('success') {
+    <div>
+      <div class="mb-3">
+        <span class="form-label d-block" aria-hidden="true">Buscar</span>
+        <ab-search-input
+          placeholder="Nombre o NIT…"
+          label="Buscar organizaciones por nombre o NIT"
+          (queryChange)="setQuery($event)"
+        />
+      </div>
+
+      <ab-api-alert [error]="actionError()" />
+
+      @if (filtered().length === 0) {
+        <ab-empty-state
+          icon="building"
+          title="No hay organizaciones"
+          message="Ninguna organización coincide con la búsqueda."
+        />
+      } @else {
+        <div class="card d-none d-sm-block">
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <caption class="visually-hidden">
+                Organizaciones registradas
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">NIT</th>
+                  <th scope="col">Sector</th>
+                  <th scope="col">Usuarios</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (org of filtered(); track org.id) {
+                  <tr>
+                    <td>{{ org.name }}</td>
+                    <td class="text-nowrap">{{ org.taxId }}</td>
+                    <td>{{ org.sector ?? '—' }}</td>
+                    <td>{{ usersOf(org) }}</td>
+                    <td>
+                      <ab-badge
+                        [variant]="org.active ? 'success-subtle' : 'secondary-subtle'"
+                        [label]="org.active ? 'Activo' : 'Inactivo'"
+                      />
+                    </td>
+                    <td class="text-end text-nowrap">
+                      <ng-container
+                        [ngTemplateOutlet]="actions"
+                        [ngTemplateOutletContext]="{ $implicit: org }"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="d-grid gap-2 d-sm-none" role="list" aria-label="Organizaciones registradas">
+          @for (card of cards(); track card.org.id) {
+            <ab-admin-card
+              [title]="card.org.name"
+              [inactive]="!card.org.active"
+              [actions]="card.actions"
+              [menuLabel]="'Más acciones de ' + card.org.name"
+            >
+              <p class="small text-body-secondary mb-0">
+                NIT {{ card.org.taxId }} · {{ card.org.sector ?? 'Sin sector' }}
+              </p>
+              <p class="small text-body-secondary mb-0">Usuarios: {{ usersOf(card.org) }}</p>
+              <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                <ab-badge
+                  [variant]="card.org.active ? 'success-subtle' : 'danger-subtle'"
+                  [label]="card.org.active ? 'Activo' : 'Inactivo'"
+                />
+              </div>
+            </ab-admin-card>
+          }
+        </div>
+      }
+    </div>
+
+    <ab-bottom-sheet
+      #sheet
+      size="lg"
+      [title]="editing() ? 'Editar organización' : 'Nueva organización'"
+      [subtitle]="subtitle()"
+      [open]="formOpen()"
+      [beforeClose]="discardGuard"
+      (openChange)="closeForm()"
+    >
+      <form id="org-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="row gx-3">
+          <div class="col-12">
+            <ab-form-field label="Nombre" hint="3 a 120 caracteres." [control]="form.controls.name">
+              <input
+                abFieldControl
+                class="form-control"
+                type="text"
+                formControlName="name"
+                autocomplete="off"
+              />
+            </ab-form-field>
+          </div>
+          <div class="col-12 col-md-6">
+            <ab-form-field
+              label="NIT"
+              hint="Formato 900123456-8, con dígito de verificación."
+              [control]="form.controls.taxId"
+            >
+              <input
+                abFieldControl
+                class="form-control"
+                type="text"
+                formControlName="taxId"
+                placeholder="900123456-8"
+                autocomplete="off"
+              />
+            </ab-form-field>
+          </div>
+          <div class="col-12 col-md-6">
+            <ab-form-field
+              label="Sector (opcional)"
+              hint="Solo letras y espacios."
+              [control]="form.controls.sector"
+            >
+              <input
+                abFieldControl
+                class="form-control"
+                type="text"
+                formControlName="sector"
+                autocomplete="off"
+              />
+            </ab-form-field>
+          </div>
+          <div class="col-12">
+            <div class="form-check form-switch mb-3">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="org-active"
+                formControlName="active"
+              />
+              <label class="form-check-label" for="org-active">Activa</label>
+            </div>
+          </div>
+        </div>
+        <ab-api-alert [error]="formError()" />
+      </form>
+      <div sheetFooter class="ab-sheet-actions">
+        <button type="submit" form="org-form" class="btn btn-primary" [disabled]="store.saving()">
+          @if (store.saving()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          Guardar organización
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="sheet.requestClose()">
+          Cancelar
+        </button>
+      </div>
+    </ab-bottom-sheet>
+  }
+  @default {
+    <ab-loading variant="list" [count]="4" label="Cargando organizaciones…" />
+  }
+}
+
+<ng-template #actions let-org>
+  <button
+    type="button"
+    class="btn btn-sm btn-outline-secondary me-1"
+    [attr.aria-label]="'Editar ' + org.name"
+    (click)="edit(org)"
+  >
+    Editar
+  </button>
+  @if (org.active) {
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-danger"
+      [attr.aria-label]="'Desactivar ' + org.name"
+      [disabled]="store.saving()"
+      (click)="deactivate(org)"
+    >
+      Desactivar
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-primary"
+      [attr.aria-label]="'Activar ' + org.name"
+      [disabled]="store.saving()"
+      (click)="activate(org)"
+    >
+      Activar
+    </button>
+  }
+</ng-template>

@@ -1,0 +1,24 @@
+.profile-avatar {
+  width: 4.5rem;
+  height: 4.5rem;
+  font-size: 1.5rem;
+}
+
+.profile-row {
+  min-height: 3.5rem;
+}
+
+.profile-chevron {
+  transform: rotate(180deg);
+  transition: transform 0.15s ease;
+}
+
+.profile-chevron.open {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-chevron {
+    transition: none;
+  }
+}

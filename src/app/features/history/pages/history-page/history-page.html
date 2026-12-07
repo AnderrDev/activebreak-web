@@ -1,0 +1,156 @@
+<ab-page-header
+  title="Historial"
+  [subtitle]="
+    compact() ? undefined : 'Tus pausas registradas, de la más reciente a la más antigua.'
+  "
+>
+  @if (!compact() && store.visibleRecords().length > 0) {
+    <a routerLink="/pausas" class="btn btn-outline-primary">Hacer una pausa</a>
+  }
+</ab-page-header>
+
+<div class="mb-4">
+  @if (compact()) {
+    <ab-filter-chips
+      ariaLabel="Rango del historial"
+      [options]="ranges"
+      [value]="store.range()"
+      (valueChange)="setRange($event)"
+    />
+  } @else {
+    <ab-segmented
+      ariaLabel="Rango del historial"
+      [options]="ranges"
+      [value]="store.range()"
+      (valueChange)="setRange($event)"
+    />
+  }
+</div>
+
+@if (store.loading() && store.records().length === 0) {
+  <ab-loading variant="list" [count]="5" label="Cargando historial…" />
+} @else if (store.error(); as error) {
+  <ab-api-alert [error]="error" />
+  <button type="button" class="btn btn-outline-primary" (click)="store.load()">Reintentar</button>
+} @else {
+  @let stats = store.stats();
+  <div class="row g-2 g-sm-3 mb-4 history-stats">
+    <div class="col-4 col-md-3">
+      <ab-stat-card
+        [label]="compact() ? 'Registradas' : 'Pausas registradas'"
+        [value]="stats.total"
+        [hint]="compact() ? undefined : rangeHint()"
+      />
+    </div>
+    <div class="col-4 col-md-3">
+      <ab-stat-card
+        label="Completadas"
+        [value]="stats.completed"
+        [hint]="compact() ? undefined : stats.completedPercentage + ' %'"
+      />
+    </div>
+    <div class="col-4 col-md-3">
+      <ab-stat-card
+        [label]="compact() ? 'Minutos' : 'Minutos en movimiento'"
+        [value]="stats.minutes"
+        [hint]="compact() ? undefined : 'suma de la duración real'"
+      />
+    </div>
+    <div class="col-md-3 d-none d-md-block">
+      <ab-stat-card
+        label="Días activos"
+        [value]="activeDays()"
+        hint="días con al menos una pausa"
+      />
+    </div>
+  </div>
+
+  @if (store.visibleRecords().length === 0) {
+    <ab-empty-state
+      icon="clock-history"
+      [title]="store.records().length === 0 ? 'Aún no hay pausas aquí' : 'Sin pausas en este rango'"
+      [message]="
+        store.records().length === 0
+          ? 'Cuando completes una pausa, la verás en tu historial.'
+          : 'Prueba con un rango más amplio para ver tus registros anteriores.'
+      "
+    >
+      <a routerLink="/pausas" class="btn btn-primary">Hacer una pausa</a>
+    </ab-empty-state>
+  } @else {
+    <div class="card d-none d-sm-block">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <caption class="visually-hidden">
+            Pausas registradas, de la más reciente a la más antigua
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="text-body-secondary small fw-semibold" aria-sort="descending">
+                Fecha y hora <span aria-hidden="true">↓</span>
+              </th>
+              <th scope="col" class="text-body-secondary small fw-semibold">Pausa</th>
+              <th scope="col" class="text-body-secondary small fw-semibold">Duración real</th>
+              <th scope="col" class="text-body-secondary small fw-semibold">Estado</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (record of store.visibleRecords(); track record.id) {
+              <tr>
+                <td>{{ record.performedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ store.breakName(record.breakId) }}</td>
+                <td>{{ record.actualDurationMinutes | minutes }}</td>
+                <td>
+                  <ab-badge
+                    [variant]="record.completed ? 'success-subtle' : 'secondary-subtle'"
+                    [label]="record.completed ? 'Completada' : 'No completada'"
+                  />
+                </td>
+                <td class="text-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    [attr.aria-label]="'Eliminar registro de ' + store.breakName(record.breakId)"
+                    (click)="remove(record)"
+                  >
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="d-sm-none">
+      @for (group of store.dayGroups(); track group.day) {
+        <section class="mb-3">
+          <h2 class="ab-overline text-uppercase mb-2">{{ group.label }}</h2>
+          <ul class="list-group" aria-label="Pausas registradas">
+            @for (record of group.records; track record.id) {
+              <li class="list-group-item d-flex align-items-center gap-2 py-2 pe-1">
+                <div class="flex-grow-1 min-w-0">
+                  <p class="fw-semibold mb-0 text-break">{{ store.breakName(record.breakId) }}</p>
+                  <p class="text-body-secondary small mb-0">
+                    {{ record.performedAt | date: 'HH:mm' }} ·
+                    {{ record.actualDurationMinutes | minutes }}
+                  </p>
+                </div>
+                <ab-badge
+                  [variant]="record.completed ? 'success-subtle' : 'secondary-subtle'"
+                  [label]="record.completed ? 'Completada' : 'No completada'"
+                />
+                <ab-row-menu
+                  [label]="'Más acciones de ' + store.breakName(record.breakId)"
+                  [actions]="menuActions(record)"
+                />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+}

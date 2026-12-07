@@ -1,0 +1,267 @@
+<h1 class="visually-hidden d-sm-none">Usuarios</h1>
+<ab-page-header
+  class="d-none d-sm-block"
+  eyebrow="Administración"
+  title="Usuarios"
+  subtitle="Asigna rol, organización y estado. Cada persona crea su propia cuenta desde la pantalla de registro."
+/>
+
+@switch (store.status()) {
+  @case ('error') {
+    <ab-api-alert [error]="store.error()" />
+    <button type="button" class="btn btn-outline-primary" (click)="reload()">Reintentar</button>
+  }
+  @case ('success') {
+    <div>
+      <p class="text-body-secondary mb-3 d-sm-none">{{ count() }}</p>
+      <div class="row g-3 mb-3 align-items-end">
+        <div class="col-12 col-sm-8">
+          <span class="form-label d-none d-sm-block" aria-hidden="true">Buscar</span>
+          <ab-search-input
+            placeholder="Nombre o correo…"
+            label="Buscar usuarios por nombre o correo"
+            (queryChange)="setQuery($event)"
+          />
+        </div>
+        <div class="col-sm-4 d-none d-sm-block">
+          <div class="form-check form-switch mb-2">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="users-only-active"
+              [checked]="onlyActive()"
+              (change)="toggleOnlyActive($event)"
+            />
+            <label class="form-check-label" for="users-only-active">Solo activos</label>
+          </div>
+        </div>
+        <div class="col-12 d-sm-none">
+          <ab-filter-chips
+            ariaLabel="Estado"
+            [options]="statusOptions"
+            [value]="status()"
+            (valueChange)="setStatus($event)"
+          />
+        </div>
+      </div>
+
+      <ab-api-alert [error]="actionError()" />
+
+      @if (filtered().length === 0) {
+        <ab-empty-state
+          icon="people"
+          title="No hay usuarios"
+          message="Ningún usuario coincide con la búsqueda."
+        />
+      } @else {
+        <div class="card d-none d-sm-block">
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <caption class="visually-hidden">
+                Usuarios registrados
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Rol</th>
+                  <th scope="col">Organización</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (user of filtered(); track user.id) {
+                  <tr>
+                    <td>
+                      <div>{{ user.name }}</div>
+                      <div class="small text-body-secondary text-break">{{ user.email }}</div>
+                    </td>
+                    <td>
+                      <ab-badge
+                        [variant]="user.role === 'admin' ? 'primary' : 'secondary-subtle'"
+                        [label]="user.role"
+                      />
+                    </td>
+                    <td>
+                      @if (user.organizationId === undefined) {
+                        Sin asignar
+                      } @else {
+                        {{ organizationName(user) ?? 'Organización ' + user.organizationId }}
+                      }
+                    </td>
+                    <td>
+                      <ab-badge
+                        [variant]="user.active ? 'success-subtle' : 'secondary-subtle'"
+                        [label]="user.active ? 'Activo' : 'Inactivo'"
+                      />
+                    </td>
+                    <td class="text-end text-nowrap">
+                      <ng-container
+                        [ngTemplateOutlet]="actions"
+                        [ngTemplateOutletContext]="{ $implicit: user }"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="d-grid gap-2 d-sm-none" role="list" aria-label="Usuarios registrados">
+          @for (card of cards(); track card.user.id) {
+            <ab-admin-card
+              [title]="card.user.name"
+              [avatar]="card.user.name"
+              [inactive]="!card.user.active"
+              [actions]="card.actions"
+              [menuLabel]="'Más acciones de ' + card.user.name"
+            >
+              <p class="small text-body-secondary mb-0">{{ card.user.email }}</p>
+              <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                <ab-badge
+                  [variant]="card.user.role === 'admin' ? 'primary' : 'secondary-subtle'"
+                  [label]="card.user.role"
+                />
+                <ab-badge
+                  [variant]="card.user.active ? 'success-subtle' : 'danger-subtle'"
+                  [label]="card.user.active ? 'Activo' : 'Inactivo'"
+                />
+              </div>
+              <p class="small text-body-secondary mb-0 mt-1">
+                @if (card.user.organizationId === undefined) {
+                  Sin organización
+                } @else {
+                  {{ organizationName(card.user) ?? 'Organización ' + card.user.organizationId }}
+                }
+              </p>
+            </ab-admin-card>
+          }
+        </div>
+      }
+    </div>
+
+    <ab-bottom-sheet
+      #sheet
+      size="lg"
+      title="Editar usuario"
+      [subtitle]="subtitle()"
+      [open]="editing() !== null"
+      [beforeClose]="discardGuard"
+      (openChange)="closeForm()"
+    >
+      @if (editing()) {
+        <form id="user-edit-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <div class="row gx-3">
+            <div class="col-12 col-md-6">
+              <ab-form-field
+                label="Rol"
+                hint="Solo roles activos, más el que ya tiene el usuario."
+                [control]="form.controls.roleId"
+              >
+                <select abFieldControl class="form-select" formControlName="roleId">
+                  @for (role of roleOptions(); track role.id) {
+                    <option [ngValue]="role.id">
+                      {{ role.name }}{{ role.active ? '' : ' (inactivo)' }}
+                    </option>
+                  }
+                </select>
+              </ab-form-field>
+            </div>
+            <div class="col-12 col-md-6">
+              <ab-form-field
+                label="Organización"
+                [hint]="
+                  hasOrganization()
+                    ? 'Solo organizaciones activas. Puedes cambiarla, pero no dejar al usuario sin organización.'
+                    : 'Solo organizaciones activas.'
+                "
+                [control]="form.controls.organizationId"
+              >
+                <select abFieldControl class="form-select" formControlName="organizationId">
+                  @if (!hasOrganization()) {
+                    <option [ngValue]="null">Sin organización</option>
+                  }
+                  @for (org of store.activeOrganizations(); track org.id) {
+                    <option [ngValue]="org.id">{{ org.name }}</option>
+                  }
+                </select>
+              </ab-form-field>
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch mb-3">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  role="switch"
+                  id="user-active"
+                  formControlName="active"
+                />
+                <label class="form-check-label" for="user-active">Cuenta activa</label>
+              </div>
+            </div>
+            <div class="col-12">
+              <p class="small text-body-secondary mb-0">
+                El nombre y el correo solo los cambia el propio usuario. El cambio de rol o la
+                desactivación se aplican en su siguiente inicio de sesión.
+              </p>
+            </div>
+          </div>
+          <ab-api-alert [error]="formError()" />
+        </form>
+      }
+      <div sheetFooter class="ab-sheet-actions">
+        <button
+          type="submit"
+          form="user-edit-form"
+          class="btn btn-primary"
+          [disabled]="store.saving()"
+        >
+          @if (store.saving()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          Guardar cambios
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="sheet.requestClose()">
+          Cancelar
+        </button>
+      </div>
+    </ab-bottom-sheet>
+  }
+  @default {
+    <ab-loading variant="list" [count]="5" label="Cargando usuarios…" />
+  }
+}
+
+<ng-template #actions let-user>
+  <button
+    type="button"
+    class="btn btn-sm btn-outline-secondary me-1"
+    [attr.aria-label]="'Editar a ' + user.name"
+    (click)="edit(user)"
+  >
+    Editar
+  </button>
+  @if (user.active) {
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-danger"
+      [attr.aria-label]="'Desactivar a ' + user.name"
+      [disabled]="store.saving()"
+      (click)="toggleActive(user)"
+    >
+      Desactivar
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-primary"
+      [attr.aria-label]="'Activar a ' + user.name"
+      [disabled]="store.saving()"
+      (click)="toggleActive(user)"
+    >
+      Activar
+    </button>
+  }
+</ng-template>

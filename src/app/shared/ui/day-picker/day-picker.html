@@ -1,0 +1,17 @@
+<div class="d-flex flex-wrap gap-2" role="group" [attr.aria-label]="label()" (focusout)="touched()">
+  @for (day of days; track day) {
+    <input
+      type="checkbox"
+      class="btn-check"
+      autocomplete="off"
+      [id]="id + '-' + day"
+      [checked]="selectedSet().has(day)"
+      [disabled]="disabled()"
+      [attr.aria-label]="day | weekdayLabel"
+      (change)="toggle(day)"
+    />
+    <label class="btn btn-outline-primary" [for]="id + '-' + day" [attr.title]="day | weekdayLabel">
+      {{ day | weekdayLabel: 'short' }}
+    </label>
+  }
+</div>

@@ -1,0 +1,14 @@
+// Project custom properties (--ab-*). Components use these or Bootstrap's --bs-* variables,
+// never hard-coded colors.
+:root {
+  --ab-navbar-height: 4rem;
+  --ab-bottom-nav-height: 4rem;
+  // Notch, status bar and home indicator (0 in a desktop browser; needs `viewport-fit=cover`).
+  --ab-safe-top: env(safe-area-inset-top, 0px);
+  --ab-safe-right: env(safe-area-inset-right, 0px);
+  --ab-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ab-safe-left: env(safe-area-inset-left, 0px);
+  --ab-card-icon-size: 2.5rem;
+  --ab-primary-subtle: #{tint-color($primary, 85%)};
+  --ab-video-ratio: 16 / 9;
+}

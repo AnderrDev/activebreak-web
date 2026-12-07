@@ -1,0 +1,62 @@
+@if (sheet()) {
+  <ng-container [ngTemplateOutlet]="formTemplate" />
+} @else {
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h4 mb-3">{{ editing() ? 'Editar meta' : 'Nueva meta' }}</h2>
+      <ng-container [ngTemplateOutlet]="formTemplate" />
+    </div>
+  </div>
+}
+
+<ng-template #formTemplate>
+  <form [formGroup]="form" [attr.id]="formId()" (ngSubmit)="submit()" novalidate>
+    <ab-form-field
+      label="Pausas completadas objetivo"
+      hint="De 1 a 50."
+      [control]="form.controls.targetBreaks"
+    >
+      <input
+        abFieldControl
+        class="form-control"
+        type="number"
+        inputmode="numeric"
+        formControlName="targetBreaks"
+        [min]="limits.targetBreaks.min"
+        [max]="limits.targetBreaks.max"
+      />
+    </ab-form-field>
+
+    <div class="row">
+      <div class="col-6">
+        <ab-form-field label="Inicio" [control]="form.controls.startDate">
+          <input abFieldControl class="form-control" type="date" formControlName="startDate" />
+        </ab-form-field>
+      </div>
+      <div class="col-6">
+        <ab-form-field label="Fin" [control]="form.controls.endDate">
+          <input abFieldControl class="form-control" type="date" formControlName="endDate" />
+        </ab-form-field>
+      </div>
+    </div>
+    <p class="form-text mt-0">
+      Máximo 7 días, no puede terminar en el pasado ni cruzarse con otra meta activa.
+    </p>
+
+    <ab-api-alert [error]="alertError()" />
+
+    @if (!sheet()) {
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          Guardar meta
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelled.emit()">
+          Cancelar
+        </button>
+      </div>
+    }
+  </form>
+</ng-template>

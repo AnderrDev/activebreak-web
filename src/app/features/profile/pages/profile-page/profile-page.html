@@ -1,0 +1,230 @@
+<!-- The phone app bar already says «Mi perfil»: the visible title is for ≥ 576 px only. -->
+<h1 class="visually-hidden d-sm-none">Mi perfil</h1>
+<ab-page-header
+  class="d-none d-sm-block"
+  title="Mi perfil"
+  subtitle="Mantén tus datos al día. Los cambios se aplican al guardar."
+/>
+
+@switch (store.status()) {
+  @case ('error') {
+    <ab-api-alert [error]="store.error()" />
+    <button type="button" class="btn btn-outline-primary" (click)="reload()">Reintentar</button>
+  }
+  @case ('success') {
+    @if (savedNotice()) {
+      <div class="alert alert-success d-flex gap-2" role="status">
+        <i class="bi bi-check-lg flex-shrink-0 mt-1" aria-hidden="true"></i>
+        <span>Usuario actualizado correctamente</span>
+      </div>
+    }
+    @if (emailChangedNotice()) {
+      <div class="alert alert-info d-flex gap-2" role="status">
+        <i class="bi bi-info-circle flex-shrink-0 mt-1" aria-hidden="true"></i>
+        <span>
+          Cambiaste tu correo. Tu sesión conserva el correo anterior hasta que vuelvas a iniciar
+          sesión.
+        </span>
+      </div>
+    }
+
+    @if (store.user(); as user) {
+      <div class="row g-4">
+        <div class="col-12 col-lg-4">
+          <section class="card" aria-label="Resumen de tu cuenta">
+            <div class="card-body text-center">
+              <span
+                class="profile-avatar ab-avatar d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary-emphasis fw-bold"
+                aria-hidden="true"
+                >{{ initials() }}</span
+              >
+              <h2 class="h5 mt-3 mb-1">{{ user.name }}</h2>
+              <p class="text-body-secondary text-break">{{ user.email }}</p>
+              <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+                <ab-badge [label]="'Rol: ' + (user.role | roleLabel)" />
+                <ab-badge
+                  variant="warning-subtle"
+                  [label]="'Nivel: ' + (user.healthLevel | healthLevelLabel | lowercase)"
+                />
+              </div>
+              <p class="mb-1">
+                Organización:
+                <strong>{{ hasOrganization() ? 'Asignada' : 'Sin organización' }}</strong>
+              </p>
+              <p class="small text-body-secondary mb-0">Tu empresa la asigna un administrador.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="col-12 col-lg-8">
+          <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+            <ab-api-alert [error]="formError()" />
+
+            <section class="card mb-4" aria-labelledby="profile-data-title">
+              <div class="card-body">
+                <h2 class="h5 mb-3" id="profile-data-title">Datos personales</h2>
+                <div class="row">
+                  <div class="col-12 col-md-6">
+                    <ab-form-field
+                      label="Nombre completo"
+                      hint="Solo letras y espacios, entre 5 y 150 caracteres."
+                      [control]="form.controls.name"
+                    >
+                      <input
+                        abFieldControl
+                        class="form-control"
+                        type="text"
+                        formControlName="name"
+                        autocomplete="name"
+                      />
+                    </ab-form-field>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <ab-form-field
+                      label="Correo electrónico"
+                      hint="Se puede cambiar; debe ser único."
+                      [control]="form.controls.email"
+                    >
+                      <input
+                        abFieldControl
+                        class="form-control"
+                        type="email"
+                        formControlName="email"
+                        autocomplete="email"
+                      />
+                    </ab-form-field>
+                  </div>
+                </div>
+                <ab-health-level-cards
+                  label="Nivel de actividad"
+                  hint="Lo eliges tú. Se usa para sugerirte pausas de la intensidad adecuada."
+                  [control]="form.controls.healthLevel"
+                />
+              </div>
+            </section>
+
+            <h2 class="h5 d-sm-none mt-4 mb-2">Cuenta</h2>
+            <section class="card mb-3" aria-labelledby="profile-password-title">
+              <button
+                type="button"
+                class="btn btn-link text-body text-decoration-none d-sm-none d-flex align-items-center gap-3 w-100 text-start px-3 profile-row"
+                [attr.aria-expanded]="passwordOpen()"
+                aria-controls="profile-password-panel"
+                (click)="passwordOpen.set(!passwordOpen())"
+              >
+                <i class="bi bi-shield-lock text-body-secondary" aria-hidden="true"></i>
+                <span class="flex-grow-1">Cambiar contraseña</span>
+                <i
+                  class="bi bi-chevron-left text-body-secondary profile-chevron"
+                  [class.open]="passwordOpen()"
+                  aria-hidden="true"
+                ></i>
+              </button>
+              <div
+                class="card-body d-sm-block"
+                id="profile-password-panel"
+                [class.d-none]="!passwordOpen()"
+              >
+                <h2 class="h5 mb-1 d-none d-sm-block" id="profile-password-title">
+                  Cambiar contraseña
+                </h2>
+                <p class="small text-body-secondary">Déjalo vacío si no quieres cambiarla.</p>
+                <div class="row">
+                  <div class="col-12 col-md-6">
+                    <ab-form-field
+                      label="Nueva contraseña"
+                      hint="8 a 64 caracteres, con letras y números, sin espacios."
+                      [control]="form.controls.password"
+                    >
+                      <div class="input-group">
+                        <input
+                          abFieldControl
+                          class="form-control"
+                          [type]="pw.visible() ? 'text' : 'password'"
+                          formControlName="password"
+                          autocomplete="new-password"
+                        />
+                        <ab-password-toggle #pw />
+                      </div>
+                    </ab-form-field>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <ab-form-field
+                      label="Confirmar contraseña"
+                      [control]="form.controls.confirmPassword"
+                    >
+                      <div class="input-group">
+                        <input
+                          abFieldControl
+                          class="form-control"
+                          [type]="pw2.visible() ? 'text' : 'password'"
+                          formControlName="confirmPassword"
+                          autocomplete="new-password"
+                        />
+                        <ab-password-toggle #pw2 />
+                      </div>
+                    </ab-form-field>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div class="d-none d-sm-flex justify-content-end gap-2 mb-4">
+              <button type="button" class="btn btn-outline-secondary" (click)="cancel()">
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary" [disabled]="store.saving()">
+                @if (store.saving()) {
+                  <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                }
+                Guardar cambios
+              </button>
+            </div>
+
+            @if (dirty()) {
+              <ab-sticky-action-bar class="d-sm-none" ariaLabel="Guardar cambios del perfil">
+                <button type="submit" class="btn btn-primary w-100" [disabled]="store.saving()">
+                  @if (store.saving()) {
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                  }
+                  Guardar cambios
+                </button>
+              </ab-sticky-action-bar>
+            }
+          </form>
+
+          <button
+            type="button"
+            class="btn btn-outline-danger d-sm-none d-flex align-items-center justify-content-start gap-3 w-100 text-start px-3 mb-4 profile-row"
+            (click)="logout()"
+          >
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+            Cerrar sesión
+          </button>
+
+          <section class="card border-danger-subtle" aria-labelledby="profile-danger-title">
+            <div class="card-body">
+              <h2 class="h5 text-danger" id="profile-danger-title">Desactivar mi cuenta</h2>
+              <p class="text-body-secondary">
+                Tu cuenta quedará inactiva y no podrás volver a entrar. Solo un administrador puede
+                reactivarla.
+              </p>
+              <ab-api-alert [error]="deactivateError()" />
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                [disabled]="store.saving()"
+                (click)="deactivate()"
+              >
+                Desactivar cuenta
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    }
+  }
+  @default {
+    <ab-loading variant="spinner" label="Cargando tu perfil…" />
+  }
+}

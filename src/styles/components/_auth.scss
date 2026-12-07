@@ -1,0 +1,35 @@
+// Login / register screens. On phones the design shows the form without a card.
+.ab-auth-card {
+  --bs-card-spacer-x: #{map-get($spacers, 4)};
+  --bs-card-spacer-y: #{map-get($spacers, 4)};
+
+  @include media-breakpoint-up(sm) {
+    --bs-card-spacer-x: 2rem;
+    --bs-card-spacer-y: 2rem;
+  }
+
+  @include media-breakpoint-down(sm) {
+    --bs-card-bg: transparent;
+    --bs-card-border-width: 0;
+    --bs-card-spacer-x: 0;
+    --bs-card-spacer-y: 0;
+  }
+}
+
+// Widths taken from the design: login card 496 px, register card 520 px.
+.ab-auth-wrap {
+  max-width: 31rem;
+}
+
+.ab-auth-card-form {
+  max-width: 32.5rem;
+}
+
+.ab-auth-aside {
+  padding: 4rem;
+}
+
+// Small centered card of the 403 / 404 screens (design «Estados y errores»).
+.ab-state-card {
+  max-width: 22rem;
+}

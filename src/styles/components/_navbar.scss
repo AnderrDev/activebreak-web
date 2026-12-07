@@ -1,0 +1,57 @@
+.navbar-brand {
+  font-family: $headings-font-family;
+  font-weight: $headings-font-weight;
+}
+
+// Top bar: it reaches under the status bar (the body already leaves room for it) and keeps its
+// content below it.
+.ab-navbar {
+  margin-top: calc(-1 * var(--ab-safe-top));
+  padding-top: calc(#{map-get($spacers, 2)} + var(--ab-safe-top));
+  padding-bottom: map-get($spacers, 2);
+}
+
+// Side menu (offcanvas): its header clears the status bar.
+.offcanvas-header {
+  padding-top: calc(var(--bs-offcanvas-padding-y) + var(--ab-safe-top));
+}
+
+// Mobile bottom nav (AB/Mobile Bottom Nav in Figma). It reaches the bottom edge, so it grows by the
+// home indicator and keeps the icons above it.
+.ab-bottom-nav {
+  height: calc(var(--ab-bottom-nav-height) + var(--ab-safe-bottom));
+  padding: 0 var(--ab-safe-right) var(--ab-safe-bottom) var(--ab-safe-left);
+  border-top: $border-width solid var(--bs-border-color);
+  background-color: var(--bs-body-bg);
+}
+
+// Brand square (logo) and user avatar of the navbar / auth screens.
+.ab-logo {
+  width: 2rem;
+  height: 2rem;
+}
+
+.ab-avatar {
+  width: 2rem;
+  height: 2rem;
+  font-size: $font-size-sm;
+}
+
+.ab-bottom-nav .nav-link {
+  color: var(--bs-secondary-color);
+  font-size: $font-size-sm;
+
+  &.active {
+    color: var(--bs-primary);
+    font-weight: $font-weight-semibold;
+  }
+}
+
+// The caret of the user menu is hidden on phones (the avatar alone, as in the design).
+.ab-user-toggle {
+  @include media-breakpoint-down(sm) {
+    &::after {
+      display: none;
+    }
+  }
+}

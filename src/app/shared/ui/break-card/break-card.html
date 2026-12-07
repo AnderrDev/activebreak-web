@@ -1,0 +1,51 @@
+@let item = activeBreak();
+<article class="ab-break-card card h-100">
+  <div class="ab-media ratio ratio-16x9" aria-hidden="true">
+    @if (item.hasVideo) {
+      <div class="bg-dark d-flex align-items-center justify-content-center">
+        <span class="ab-play rounded-circle bg-primary text-white">
+          <i class="bi bi-play-fill fs-4"></i>
+        </span>
+      </div>
+    } @else {
+      <div
+        class="ab-novideo bg-body-secondary text-body-secondary d-flex flex-column align-items-center justify-content-center"
+      >
+        <i class="ab-novideo-desktop bi bi-play-circle fs-3"></i>
+        <i class="ab-novideo-mobile bi bi-layers"></i>
+        <span class="ab-novideo-label small">Sin video</span>
+      </div>
+    }
+  </div>
+  <div class="ab-body card-body">
+    <div class="ab-badges">
+      @if (categoryName()) {
+        <ab-badge class="ab-category-badge" variant="secondary-subtle" [label]="categoryName()" />
+      }
+      @if (item.hasVideo) {
+        <span class="ab-video-badge badge rounded-pill bg-info-subtle text-info-emphasis">
+          <i class="bi bi-play-fill" aria-hidden="true"></i> Video
+        </span>
+      }
+    </div>
+    <h3 class="ab-title card-title h5 mb-0">{{ item.name }}</h3>
+    @if (item.description) {
+      <p class="ab-description text-body-secondary small mb-0">{{ item.description }}</p>
+    }
+    <div class="ab-badges">
+      <ab-badge variant="secondary-subtle" [label]="item.durationMinutes | minutes" />
+      <ab-badge
+        [variant]="item.intensity | intensityVariant"
+        [label]="'Intensidad ' + (item.intensity | intensityLabel | lowercase)"
+      />
+    </div>
+    <button
+      type="button"
+      class="ab-open btn btn-outline-primary"
+      [attr.aria-label]="'Ver pausa ' + item.name"
+      (click)="open.emit(item.id)"
+    >
+      Ver pausa
+    </button>
+  </div>
+</article>

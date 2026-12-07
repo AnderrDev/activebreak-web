@@ -1,0 +1,15 @@
+// Global entry point (angular.json → build.options.styles).
+// Order matters: Bootstrap variables are overridden before Bootstrap is imported.
+@import 'variables';
+@import 'bootstrap';
+@import 'base/icons'; // only the icons listed in icons.json (npm run icons)
+@import 'tokens';
+@import 'base/typography';
+@import 'base/layout';
+@import 'components/card';
+@import 'components/navbar';
+@import 'components/mobile';
+@import 'components/auth';
+@import 'components/badge';
+@import 'components/video';
+@import 'utilities/utilities';
