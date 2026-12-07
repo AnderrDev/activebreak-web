@@ -1,0 +1,344 @@
+// Shared mobile patterns (docs/mobile-v2.md G1, G4-G7, G10). Touch targets are 44 px.
+$ab-touch: 2.75rem;
+$ab-sheet-max-height: 90dvh;
+
+// Icon-only button of 44 x 44 px (row menu, sheet close, password toggle, back button).
+.ab-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: $ab-touch;
+  min-height: $ab-touch;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.ab-row-menu-toggle::after {
+  display: none; // no caret: the three dots are the affordance
+}
+
+// Password field: the toggle joins the input in an `.input-group`.
+.ab-password-toggle {
+  display: contents;
+
+  .btn {
+    border-color: var(--bs-border-color);
+    border-top-right-radius: var(--bs-border-radius);
+    border-bottom-right-radius: var(--bs-border-radius);
+  }
+}
+
+// App bar, child screen mode (G1): back button + title instead of the brand, phones only.
+.ab-app-bar-back {
+  margin-left: -0.5rem;
+  color: var(--bs-white);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--bs-white);
+  }
+}
+
+.ab-app-bar-title {
+  margin: 0;
+  min-width: 0;
+  font-family: $headings-font-family;
+  font-size: 1.125rem;
+  font-weight: $headings-font-weight;
+  color: var(--bs-white);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Bottom sheet (G5). Below 576 px it is a bottom sheet; from 576 px up the same markup is a
+// centered modal dialog (FE-36). Widths of the modal come from the `size` input (data-size).
+$ab-sheet-widths: (
+  'md': 35rem,
+  'lg': 50rem,
+  'xl': 68.75rem,
+);
+
+.ab-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: $zindex-offcanvas-backdrop;
+  background-color: rgba($black, 0.5);
+}
+
+.ab-sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: $zindex-offcanvas;
+  display: flex;
+  flex-direction: column;
+  max-height: $ab-sheet-max-height;
+  background-color: var(--bs-body-bg);
+  border-radius: 0.75rem 0.75rem 0 0;
+  box-shadow: 0 -0.5rem 1.5rem rgba($black, 0.15);
+  outline: 0;
+
+  @include media-breakpoint-up(sm) {
+    // `inset: 0` + `margin: auto` + `height: fit-content` centers the panel on both axes without
+    // a transform, so the enter animation can use `transform` freely.
+    inset: 0;
+    width: min(var(--ab-sheet-width, #{map-get($ab-sheet-widths, 'md')}), calc(100vw - 2rem));
+    height: fit-content;
+    margin: auto;
+    border: $border-width solid var(--bs-border-color-translucent);
+    border-radius: 0.75rem;
+    box-shadow: $box-shadow-lg;
+  }
+}
+
+@each $size, $width in $ab-sheet-widths {
+  .ab-sheet[data-size='#{$size}'] {
+    --ab-sheet-width: #{$width};
+  }
+}
+
+// Enter animation: slide up on phones, fade + slight scale on desktop. None with reduced motion.
+@keyframes ab-sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ab-sheet-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes ab-sheet-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+// A click on the backdrop of the desktop modal does not close it: it gives a small nudge instead.
+@keyframes ab-sheet-nudge {
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ab-sheet-backdrop {
+    animation: ab-sheet-fade 0.15s ease-out;
+  }
+
+  .ab-sheet {
+    animation: ab-sheet-slide-up 0.22s ease-out;
+
+    @include media-breakpoint-up(sm) {
+      animation: ab-sheet-pop 0.18s ease-out;
+    }
+  }
+
+  .ab-sheet.ab-sheet-nudge {
+    @include media-breakpoint-up(sm) {
+      animation: ab-sheet-nudge 0.18s ease-out;
+    }
+  }
+}
+
+.ab-sheet-handle {
+  flex: none;
+  width: 2.5rem;
+  height: 0.25rem;
+  margin: 0.5rem auto 0;
+  border-radius: 0.125rem;
+  background-color: var(--bs-border-color);
+
+  @include media-breakpoint-up(sm) {
+    display: none;
+  }
+}
+
+.ab-sheet-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: map-get($spacers, 2);
+  padding: map-get($spacers, 1) map-get($spacers, 2) map-get($spacers, 1) map-get($spacers, 3);
+
+  @include media-breakpoint-up(sm) {
+    padding: map-get($spacers, 3) map-get($spacers, 3) map-get($spacers, 3) map-get($spacers, 4);
+    border-bottom: $border-width solid var(--bs-border-color);
+  }
+}
+
+.ab-sheet-heading {
+  min-width: 0;
+}
+
+.ab-sheet-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.ab-sheet-subtitle {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  color: var(--bs-secondary-color);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ab-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: map-get($spacers, 2) map-get($spacers, 3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  @include media-breakpoint-up(sm) {
+    padding: map-get($spacers, 4);
+  }
+}
+
+// The footer is empty unless the page projects one; it clears the home indicator either way.
+.ab-sheet-footer {
+  flex: none;
+  padding: 0 map-get($spacers, 3) var(--ab-safe-bottom);
+
+  &:not(:empty) {
+    padding-top: map-get($spacers, 2);
+    padding-bottom: calc(#{map-get($spacers, 3)} + var(--ab-safe-bottom));
+    border-top: $border-width solid var(--bs-border-color);
+  }
+
+  @include media-breakpoint-up(sm) {
+    &,
+    &:not(:empty) {
+      padding: map-get($spacers, 3) map-get($spacers, 4);
+    }
+  }
+}
+
+// An empty projection leaves no node, but keep the rule robust when the slot has only whitespace.
+.ab-sheet-footer:has(> :empty:only-child) {
+  padding-top: 0;
+  border-top: 0;
+}
+
+// Footer buttons (give `sheetFooter` this class). The DOM order is primary first, «Cancelar» second:
+// phones stack them full width; desktop right-aligns them as «Cancelar» + primary.
+.ab-sheet-actions {
+  display: grid;
+  gap: map-get($spacers, 2);
+
+  @include media-breakpoint-up(sm) {
+    display: flex;
+    flex-direction: row-reverse;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+
+body.ab-sheet-open {
+  overflow: hidden;
+}
+
+// Filter chips (G6): one scrollable line; 36 px chip inside a 44 px hit area.
+.ab-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: map-get($spacers, 1);
+  // Bleed to the screen edges by exactly the container padding (half the gutter), never more:
+  // a wider bleed makes the whole page scroll sideways.
+  margin-inline: calc(-0.5 * var(--bs-gutter-x, #{$grid-gutter-width}));
+  padding-inline: calc(0.5 * var(--bs-gutter-x, #{$grid-gutter-width}));
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @include media-breakpoint-up(sm) {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+.ab-chip {
+  flex: none;
+  min-height: $ab-touch;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--bs-body-color);
+  font-size: 0.875rem;
+  font-weight: $font-weight-semibold;
+  white-space: nowrap;
+
+  .ab-chip-label {
+    display: flex;
+    align-items: center;
+    height: 2.25rem;
+    padding: 0 map-get($spacers, 3);
+    border: $border-width solid var(--bs-border-color);
+    border-radius: 1.125rem;
+    background-color: var(--bs-body-bg);
+  }
+
+  &.active .ab-chip-label {
+    border-color: var(--bs-primary);
+    background-color: var(--bs-primary);
+    color: var(--bs-white);
+  }
+
+  &:focus-visible {
+    outline: 0;
+
+    .ab-chip-label {
+      box-shadow: $focus-ring-box-shadow;
+    }
+  }
+}
+
+// Sticky action bar (G7): fixed above the bottom nav (phones) or at the bottom edge.
+$ab-action-bar-height: 4.25rem;
+
+// Takes the bar's height in the page flow so the content is never hidden behind it.
+.ab-action-bar-spacer {
+  height: $ab-action-bar-height;
+}
+
+.ab-action-bar {
+  position: fixed;
+  right: var(--ab-safe-right);
+  bottom: 0;
+  left: var(--ab-safe-left);
+  z-index: $zindex-fixed;
+  min-height: $ab-action-bar-height;
+  padding-block: map-get($spacers, 2);
+  padding-bottom: calc(#{map-get($spacers, 2)} + var(--ab-safe-bottom));
+  border-top: $border-width solid var(--bs-border-color);
+  background-color: var(--bs-body-bg);
+
+  // The bottom nav already clears the home indicator.
+  @include media-breakpoint-down(sm) {
+    &.ab-action-bar-nav {
+      bottom: calc(var(--ab-bottom-nav-height) + var(--ab-safe-bottom));
+      padding-bottom: map-get($spacers, 2);
+    }
+  }
+}
+
+// Touch targets (principle 2): on phones regular buttons are at least 44 px tall.
+// Padding instead of min-height keeps their display (block, w-100, input groups) untouched.
+@include media-breakpoint-down(sm) {
+  .btn:not(.btn-sm):not(.btn-link):not(.ab-icon-btn) {
+    --bs-btn-padding-y: 0.625rem;
+  }
+}

@@ -1,0 +1,150 @@
+<nav
+  class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top ab-navbar"
+  aria-label="Principal"
+>
+  <div class="container-xl">
+    @if (appBar(); as bar) {
+      <a
+        class="btn btn-link ab-icon-btn ab-app-bar-back d-sm-none"
+        [routerLink]="bar.back"
+        aria-label="Volver"
+      >
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </a>
+      <p class="ab-app-bar-title d-sm-none flex-grow-1">{{ bar.title }}</p>
+    }
+    <a
+      class="navbar-brand align-items-center gap-2 me-lg-4 py-0"
+      [class.d-flex]="!appBar()"
+      [class.d-none]="appBar()"
+      [class.d-sm-flex]="appBar()"
+      routerLink="/inicio"
+    >
+      <span
+        class="ab-logo d-inline-flex align-items-center justify-content-center rounded bg-primary text-white"
+      >
+        <i class="bi bi-activity" aria-hidden="true"></i>
+      </span>
+      ActiveBreak
+    </a>
+
+    <ul class="navbar-nav d-none d-lg-flex flex-row me-auto gap-lg-1">
+      @for (link of mainLinks; track link.path) {
+        <li class="nav-item">
+          <a
+            class="nav-link"
+            [routerLink]="link.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            >{{ link.label }}</a
+          >
+        </li>
+      }
+      @if (isAdmin()) {
+        <li class="nav-item" ngbDropdown>
+          <button
+            type="button"
+            class="nav-link btn btn-link"
+            [class.active]="adminActive()"
+            [class.fw-semibold]="adminActive()"
+            ngbDropdownToggle
+          >
+            Administración
+          </button>
+          <div ngbDropdownMenu>
+            @for (link of adminLinks; track link.path) {
+              <a ngbDropdownItem [routerLink]="link.path">{{ link.label }}</a>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+
+    <div class="d-flex align-items-center gap-2 ms-auto ms-lg-0">
+      <div ngbDropdown placement="bottom-end">
+        <button
+          type="button"
+          class="btn btn-dark border-0 d-flex align-items-center gap-2 ab-user-toggle"
+          ngbDropdownToggle
+        >
+          <span
+            class="ab-avatar d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary-emphasis fw-bold"
+            aria-hidden="true"
+            >{{ initials() }}</span
+          >
+          <span class="d-none d-sm-inline">{{ displayName() }}</span>
+          <span class="visually-hidden d-sm-none">{{ displayName() }}</span>
+        </button>
+        <div ngbDropdownMenu class="dropdown-menu-end">
+          <a ngbDropdownItem routerLink="/perfil">
+            <i class="bi bi-person me-2" aria-hidden="true"></i>Mi perfil
+          </a>
+          @if (isAdmin()) {
+            <a ngbDropdownItem class="d-sm-none" routerLink="/admin">
+              <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Administración
+            </a>
+          }
+          <button ngbDropdownItem type="button" (click)="logout()">
+            <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Cerrar sesión
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="navbar-toggler d-none d-sm-block d-lg-none"
+        aria-label="Abrir menú"
+        (click)="openMenu(menu)"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<ng-template #menu let-offcanvas>
+  <div class="offcanvas-header">
+    <h2 class="offcanvas-title h5" id="ab-offcanvas-title">Menú</h2>
+    <button
+      type="button"
+      class="btn-close btn-close-white"
+      aria-label="Cerrar"
+      (click)="offcanvas.dismiss()"
+    ></button>
+  </div>
+  <div class="offcanvas-body">
+    <nav aria-label="Menú de navegación">
+      <ul class="nav flex-column gap-1">
+        @for (link of mainLinks; track link.path) {
+          <li class="nav-item">
+            <a
+              class="nav-link text-white rounded"
+              [routerLink]="link.path"
+              routerLinkActive="bg-primary"
+              ariaCurrentWhenActive="page"
+              (click)="offcanvas.dismiss()"
+              >{{ link.label }}</a
+            >
+          </li>
+        }
+      </ul>
+      @if (isAdmin()) {
+        <h3 class="h6 text-uppercase text-white-50 mt-4 mb-2 px-3">Administración</h3>
+        <ul class="nav flex-column gap-1">
+          @for (link of adminLinks; track link.path) {
+            <li class="nav-item">
+              <a
+                class="nav-link text-white rounded"
+                [routerLink]="link.path"
+                routerLinkActive="bg-primary"
+                ariaCurrentWhenActive="page"
+                (click)="offcanvas.dismiss()"
+                >{{ link.label }}</a
+              >
+            </li>
+          }
+        </ul>
+      }
+    </nav>
+  </div>
+</ng-template>

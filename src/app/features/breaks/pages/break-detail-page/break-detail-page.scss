@@ -1,0 +1,75 @@
+// Phones (design movil/04 and 11): no card around the title block, the highlighted «Cómo hacerla»
+// block replaces the plain description, and the call to action lives in the sticky bar.
+@media (max-width: 575.98px) {
+  .ab-detail-card {
+    border: 0;
+    background: transparent;
+
+    .card-body {
+      padding-inline: 0;
+    }
+  }
+}
+
+.ab-howto {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--bs-primary-border-subtle);
+  border-radius: var(--bs-border-radius-lg);
+  background-color: var(--bs-primary-bg-subtle);
+}
+
+.ab-howto-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.ab-howto-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--bs-border-radius);
+  background-color: var(--bs-body-bg);
+  color: var(--bs-primary);
+  font-size: 1.25rem;
+}
+
+.ab-howto-meta {
+  font-weight: 700;
+}
+
+.ab-howto-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    counter-increment: step;
+
+    &::before {
+      content: counter(step);
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      background-color: var(--bs-body-bg);
+      color: var(--bs-primary);
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+  }
+}

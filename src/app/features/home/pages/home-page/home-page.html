@@ -1,0 +1,207 @@
+<ab-page-header [title]="greeting()" [subtitle]="subtitle()">
+  <a routerLink="/pausas" class="btn btn-primary d-none d-sm-inline-block">Hacer una pausa</a>
+</ab-page-header>
+<!-- Phones: the main CTA takes the full width (M-08). -->
+<a routerLink="/pausas" class="btn btn-primary btn-lg w-100 d-sm-none mb-3">Hacer una pausa</a>
+
+@if (store.error(); as error) {
+  <ab-api-alert [error]="error" />
+  <button type="button" class="btn btn-outline-primary mb-3" (click)="store.load()">
+    Reintentar
+  </button>
+}
+
+@if (store.status() === 'idle' || store.loading()) {
+  <ab-loading variant="cards" [count]="3" label="Cargando tu resumen…" />
+} @else {
+  <div class="row g-3 g-sm-4 mb-4">
+    <!-- Meta de la semana -->
+    <div class="col-12 col-md-6 col-lg-4">
+      <section class="card h-100" aria-labelledby="home-goal-title">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h2 id="home-goal-title" class="ab-overline mb-0">Meta de la semana</h2>
+            @if (goal(); as current) {
+              <ab-badge
+                [variant]="current.status | goalStatusVariant"
+                [label]="current.status | goalStatusLabel"
+              />
+            }
+          </div>
+          @if (goal(); as current) {
+            <p class="h4 font-heading mb-1">{{ goalCompleted() }}</p>
+            <p class="text-body-secondary mb-3">{{ goalTarget() }}</p>
+            <ab-progress
+              [value]="current.progressPercentage"
+              label="Progreso de la meta de la semana"
+            />
+            <p class="text-body-secondary small mt-2 mb-0 d-none d-sm-block">{{ goalHint() }}</p>
+          } @else {
+            <p class="text-body-secondary">Aún no tienes una meta para esta semana.</p>
+            <a routerLink="/metas">Crear una meta</a>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Próximo recordatorio -->
+    <div class="col-6 col-md-6 col-lg-4">
+      <section class="card h-100" aria-labelledby="home-reminder-title">
+        <div class="card-body">
+          <h2 id="home-reminder-title" class="ab-overline">Próximo aviso</h2>
+          @if (next(); as reminder) {
+            <p class="d-flex align-items-center gap-2 mb-1">
+              <span class="h2 font-heading mb-0">{{ reminder.at | date: 'HH:mm' }}</span>
+              <ab-badge
+                class="d-none d-sm-inline"
+                variant="primary-subtle"
+                [label]="reminder.when"
+              />
+            </p>
+            <p class="text-body-secondary mb-0 d-sm-none">{{ reminder.when }}</p>
+            <p class="text-body-secondary small mb-1 d-none d-sm-block">{{ reminder.summary }}</p>
+            <a routerLink="/recordatorios" class="d-none d-sm-inline">Ver recordatorios</a>
+          } @else {
+            <p class="text-body-secondary mb-1">
+              No tienes recordatorios activos con días asignados.
+            </p>
+            <a routerLink="/recordatorios">Configurar recordatorios</a>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Pausas de hoy y nivel de actividad -->
+    <div class="col-6 col-md-6 col-lg-4">
+      <section class="card h-100" aria-labelledby="home-today-title">
+        <div class="card-body">
+          <h2 id="home-today-title" class="ab-overline">Hoy</h2>
+          @if (today().records > 0) {
+            <p class="h2 font-heading mb-1">{{ todayTitle() }}</p>
+            <p class="text-body-secondary small mb-2">{{ today().minutes }} min en total</p>
+          } @else {
+            <p class="text-body-secondary mb-1">Aún no registras pausas hoy.</p>
+            <a routerLink="/pausas" class="d-inline-block mb-2">Hacer una pausa</a>
+          }
+          @if (user(); as current) {
+            <p class="small mb-0 d-none d-sm-flex align-items-center gap-2">
+              <span class="text-body-secondary">Tu nivel de actividad:</span>
+              <ab-badge
+                [variant]="levelVariant()"
+                [label]="current.healthLevel | healthLevelLabel"
+              />
+            </p>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="row g-3 g-sm-4">
+    <!-- Sugerida para ti -->
+    <div class="col-lg-6">
+      <section aria-labelledby="home-suggestion-title">
+        <h2 id="home-suggestion-title" class="h5 mb-3">Sugerida para ti</h2>
+        @if (suggestion(); as item) {
+          <article class="card position-relative">
+            <div class="card-body d-flex gap-3 align-items-center align-items-sm-start">
+              <span class="ab-suggestion-thumb d-sm-none" aria-hidden="true">
+                <i class="bi bi-play-circle"></i>
+              </span>
+              <div class="d-flex flex-column gap-2 min-w-0 flex-grow-1">
+                <h3 class="h4 mb-0 d-none d-sm-block">{{ item.name }}</h3>
+                <h3 class="h6 mb-0 d-sm-none">
+                  <button
+                    type="button"
+                    class="btn btn-link p-0 text-body text-start text-decoration-none fw-bold stretched-link"
+                    (click)="openBreak(item.id)"
+                  >
+                    {{ item.name }}
+                  </button>
+                </h3>
+                @if (item.description) {
+                  <p class="ab-clamp text-body-secondary mb-0 d-none d-sm-block">
+                    {{ item.description }}
+                  </p>
+                }
+                <div class="d-flex flex-wrap gap-2">
+                  <ab-badge variant="secondary-subtle" [label]="item.durationMinutes + ' min'" />
+                  <ab-badge
+                    [variant]="item.intensity | intensityVariant"
+                    [label]="'Intensidad ' + (item.intensity | intensityLabel | lowercase)"
+                  />
+                  @if (item.hasVideo) {
+                    <span class="badge rounded-pill bg-info-subtle text-info-emphasis">
+                      <i class="bi bi-play-fill" aria-hidden="true"></i> Con video
+                    </span>
+                  }
+                </div>
+                <div class="d-none d-sm-flex flex-wrap gap-2 mt-1">
+                  <button type="button" class="btn btn-primary" (click)="openBreak(item.id)">
+                    Empezar pausa
+                  </button>
+                  @if (candidates().length > 1) {
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary"
+                      (click)="anotherSuggestion()"
+                    >
+                      Otra sugerencia
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+          </article>
+        } @else if (catalog.loading()) {
+          <ab-loading variant="spinner" label="Buscando una pausa para ti…" />
+        } @else {
+          <div class="card">
+            <div class="card-body">
+              <p class="text-body-secondary">Aún no hay pausas disponibles en el catálogo.</p>
+              <a routerLink="/pausas">Ver pausas</a>
+            </div>
+          </div>
+        }
+      </section>
+    </div>
+
+    <!-- Actividad reciente -->
+    <div class="col-lg-6">
+      <section class="card" aria-labelledby="home-recent-title">
+        <div class="card-header d-flex justify-content-between align-items-center bg-transparent">
+          <h2 id="home-recent-title" class="h6 mb-0">Actividad reciente</h2>
+          <a routerLink="/historial">Ver historial</a>
+        </div>
+        @if (store.recent().length > 0) {
+          <ul class="list-group list-group-flush">
+            @for (item of store.recent(); track item.id) {
+              <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                <div>
+                  <p class="mb-0">{{ item.name }}</p>
+                  <p class="text-body-secondary small mb-0">
+                    {{ item.when }} ·
+                    @if (item.completed) {
+                      {{ item.minutes }} min
+                    } @else {
+                      no completada
+                    }
+                  </p>
+                </div>
+                <ab-badge
+                  [variant]="item.completed ? 'success-subtle' : 'secondary-subtle'"
+                  [label]="item.completed ? 'Completada' : 'No completada'"
+                />
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="card-body">
+            <p class="text-body-secondary">Todavía no tienes actividad registrada.</p>
+            <a routerLink="/pausas">Hacer una pausa</a>
+          </div>
+        }
+      </section>
+    </div>
+  </div>
+}

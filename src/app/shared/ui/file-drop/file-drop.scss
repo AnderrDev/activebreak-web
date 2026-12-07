@@ -1,0 +1,25 @@
+.ab-file-drop {
+  border: 2px dashed var(--bs-border-color);
+  background-color: var(--bs-body-tertiary-bg);
+
+  &.is-dragging {
+    border-color: var(--bs-primary);
+    background-color: var(--ab-primary-subtle);
+  }
+
+  &:focus-within {
+    border-color: var(--bs-primary);
+  }
+
+  &.is-disabled {
+    opacity: 0.65;
+  }
+}
+
+.ab-file-drop-label {
+  cursor: pointer;
+
+  .is-disabled & {
+    cursor: not-allowed;
+  }
+}

@@ -1,0 +1,25 @@
+// Short description in the suggestion card: at most two lines.
+.ab-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+// Phones: 64 px tile that stands for the video poster of the suggested break.
+.ab-suggestion-thumb {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--bs-border-radius-lg);
+  background-color: var(--bs-dark);
+  color: var(--bs-white);
+  font-size: 1.75rem;
+}
+
+.min-w-0 {
+  min-width: 0;
+}

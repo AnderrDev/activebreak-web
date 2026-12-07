@@ -1,0 +1,198 @@
+@if (breakId() === null || store.loadError()?.status === 404) {
+  <ab-not-found />
+} @else if (store.loadStatus() === 'error') {
+  <ab-api-alert [error]="store.loadError()" />
+  <a class="btn btn-outline-primary" routerLink="/pausas">Volver al catálogo</a>
+} @else if (store.activeBreak(); as item) {
+  @if (store.registered()) {
+    <section
+      class="ab-done card text-center mx-auto"
+      aria-labelledby="ab-session-done-title"
+      data-testid="session-done"
+    >
+      <div class="card-body py-4 py-sm-5">
+        <span class="ab-done-icon" aria-hidden="true">
+          <i class="bi bi-check-circle-fill"></i>
+        </span>
+        <h1 #doneTitle class="mt-3" id="ab-session-done-title" tabindex="-1">¡Pausa completada!</h1>
+        <p class="text-body-secondary mb-3">
+          {{ item.name }} · {{ item.durationMinutes | minutes }} · intensidad
+          {{ item.intensity | intensityLabel | lowercase }}. Quedó registrada en tu historial.
+        </p>
+        @if (store.goalProgress(); as goal) {
+          <div class="border-top pt-3 mb-4" data-testid="session-goal">
+            <p class="ab-overline mb-1">Meta semanal</p>
+            <p class="h5 mb-2">
+              Llevas {{ goal.completedBreaks }} de {{ goal.targetBreaks }} esta semana
+            </p>
+            <ab-progress [value]="goalPercent()" label="Progreso de la meta semanal" [height]="8" />
+          </div>
+        }
+        <div class="d-grid d-sm-flex justify-content-sm-center gap-2">
+          <a class="btn btn-primary" routerLink="/inicio">Volver al inicio</a>
+          <a class="btn btn-outline-secondary" routerLink="/historial">Ver historial</a>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <div class="ab-session">
+      <header class="ab-session-top">
+        <div class="ab-session-heading">
+          <h1 class="ab-session-title">{{ item.name }}</h1>
+          <p class="d-none d-sm-block small text-body-secondary mb-0">
+            Pausa en curso · {{ item.durationMinutes | minutes }} · intensidad
+            {{ item.intensity | intensityLabel | lowercase }}
+          </p>
+        </div>
+        @if (canReenter()) {
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            (click)="fullscreen.enter()"
+          >
+            <i class="bi bi-fullscreen" aria-hidden="true"></i>
+            Volver a pantalla completa
+          </button>
+        }
+        <button type="button" class="btn btn-link ab-session-exit text-body" (click)="leave()">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+          Salir
+        </button>
+      </header>
+
+      @switch (store.videoState()) {
+        @case ('ready') {
+          @if (store.video(); as video) {
+            <div class="ab-session-video">
+              <ab-video-player
+                [src]="video.url"
+                [mimeType]="video.mimeType"
+                [startAt]="store.startAt()"
+                [playing]="store.videoPlaying()"
+                [loop]="true"
+                [controls]="false"
+                [label]="'Video de la pausa ' + item.name"
+                (expired)="onExpired($event)"
+              />
+            </div>
+            <p class="d-sm-none small text-body-secondary mb-0" role="note">
+              <i class="bi bi-info-circle" aria-hidden="true"></i>
+              El video consume datos móviles. Si puedes, conéctate a una red wifi.
+            </p>
+          }
+        }
+        @case ('loading') {
+          <ab-loading variant="spinner" />
+        }
+        @case ('not-found') {
+          <div class="alert alert-warning d-flex gap-2 mb-0" role="status">
+            <i class="bi bi-exclamation-circle flex-shrink-0 mt-1" aria-hidden="true"></i>
+            <span>Esta pausa todavía no tiene video. Sigue las instrucciones en texto.</span>
+          </div>
+        }
+        @case ('unavailable') {
+          <div class="alert alert-danger d-flex gap-2 mb-0" role="alert">
+            <i class="bi bi-exclamation-circle flex-shrink-0 mt-1" aria-hidden="true"></i>
+            <span>
+              El almacenamiento de videos no está disponible en este momento. Sigue las
+              instrucciones en texto.
+            </span>
+          </div>
+        }
+        @case ('offline') {
+          <div class="alert alert-info d-flex gap-2 mb-0" role="status">
+            <i class="bi bi-info-circle flex-shrink-0 mt-1" aria-hidden="true"></i>
+            <span
+              >Sin conexión: el video no está disponible. Sigue las instrucciones en texto.</span
+            >
+          </div>
+        }
+        @case ('error') {
+          <div class="alert alert-danger d-flex gap-2 mb-0" role="alert">
+            <i class="bi bi-exclamation-circle flex-shrink-0 mt-1" aria-hidden="true"></i>
+            <span>No se pudo cargar el video. Sigue las instrucciones en texto.</span>
+          </div>
+        }
+      }
+
+      <section class="ab-session-clock" aria-label="Cronómetro">
+        <div class="ab-ring">
+          <svg
+            viewBox="0 0 200 200"
+            role="progressbar"
+            aria-label="Avance de la pausa"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="percentRounded()"
+          >
+            <circle class="ab-ring-track" cx="100" cy="100" r="90" />
+            <circle
+              class="ab-ring-value"
+              cx="100"
+              cy="100"
+              r="90"
+              [attr.stroke-dasharray]="ringDash()"
+            />
+          </svg>
+          <div class="ab-ring-text">
+            <p
+              class="ab-ring-time"
+              role="timer"
+              aria-live="off"
+              aria-label="Tiempo restante"
+              data-testid="remaining"
+            >
+              {{ remaining() }}
+            </p>
+            <p class="ab-ring-total">de {{ planned() }}</p>
+          </div>
+        </div>
+        <p class="visually-hidden" role="status" aria-live="polite" data-testid="milestone">
+          {{ milestone() }}
+        </p>
+      </section>
+
+      @if (store.timer() === 'finished') {
+        @if (store.saveError(); as error) {
+          <ab-api-alert [error]="error" />
+          <p class="small text-body-secondary text-center mb-0">
+            Terminaste la pausa: no se pierde. Reintenta para registrarla.
+          </p>
+        } @else {
+          <div class="text-center">
+            <ab-loading variant="spinner" />
+            <p class="mb-0" role="status">Registrando tu pausa…</p>
+          </div>
+        }
+      } @else {
+        <section aria-labelledby="ab-session-instructions">
+          <h2 class="visually-hidden" id="ab-session-instructions">Instrucciones</h2>
+          <p class="ab-session-instructions text-body-secondary text-center mb-0">
+            {{ item.description || 'Sigue el ritmo del cronómetro y haz el ejercicio con calma.' }}
+          </p>
+        </section>
+      }
+
+      <footer class="ab-session-footer">
+        @if (store.timer() === 'finished' && store.saveError()) {
+          <button
+            type="button"
+            class="btn btn-primary w-100"
+            [disabled]="store.saving()"
+            (click)="store.retryRegistration()"
+          >
+            Reintentar
+          </button>
+          <button type="button" class="btn btn-link" (click)="leave()">Salir sin registrar</button>
+        } @else if (store.timer() !== 'finished') {
+          <p class="small text-body-secondary mb-0">
+            <i class="bi bi-check-circle" aria-hidden="true"></i>
+            Se registra sola al terminar
+          </p>
+        }
+      </footer>
+    </div>
+  }
+} @else {
+  <ab-loading variant="spinner" />
+}

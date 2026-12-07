@@ -1,0 +1,217 @@
+<h1 class="visually-hidden d-sm-none">Roles</h1>
+<ab-page-header
+  class="d-none d-sm-block"
+  eyebrow="Administración"
+  title="Roles"
+  subtitle="user y admin son del sistema. Puedes crear otros, pero hoy los permisos solo distinguen admin."
+>
+  <button type="button" class="btn btn-primary" (click)="startCreate()">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nuevo rol
+  </button>
+</ab-page-header>
+
+<div class="d-flex align-items-center justify-content-between gap-2 mb-3 d-sm-none">
+  <p class="text-body-secondary mb-0">{{ count() }}</p>
+  <button type="button" class="btn btn-primary" aria-label="Nuevo rol" (click)="startCreate()">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nuevo
+  </button>
+</div>
+
+@switch (store.status()) {
+  @case ('error') {
+    <ab-api-alert [error]="store.error()" />
+    <button type="button" class="btn btn-outline-primary" (click)="reload()">Reintentar</button>
+  }
+  @case ('success') {
+    <div>
+      <ab-api-alert [error]="actionError()" />
+
+      @if (store.roles().length === 0) {
+        <ab-empty-state icon="shield-lock" title="No hay roles" />
+      } @else {
+        <div class="card d-none d-sm-block">
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <caption class="visually-hidden">
+                Roles del sistema
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Descripción</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (role of store.roles(); track role.id) {
+                  <tr>
+                    <td>{{ role.name }}</td>
+                    <td>{{ role.description }}</td>
+                    <td>
+                      <ab-badge
+                        [variant]="isSystem(role) ? 'info-subtle' : 'secondary-subtle'"
+                        [label]="isSystem(role) ? 'Sistema' : 'Personalizado'"
+                      />
+                    </td>
+                    <td>
+                      <ab-badge
+                        [variant]="role.active ? 'success-subtle' : 'secondary-subtle'"
+                        [label]="role.active ? 'Activo' : 'Inactivo'"
+                      />
+                    </td>
+                    <td class="text-end text-nowrap">
+                      <ng-container
+                        [ngTemplateOutlet]="actions"
+                        [ngTemplateOutletContext]="{ $implicit: role }"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="d-grid gap-2 d-sm-none" role="list" aria-label="Roles del sistema">
+          @for (card of cards(); track card.role.id) {
+            <ab-admin-card
+              [title]="card.role.name"
+              [inactive]="!card.role.active"
+              [actions]="card.actions"
+              [menuLabel]="'Más acciones del rol ' + card.role.name"
+            >
+              @if (card.role.description) {
+                <p class="small text-body-secondary mb-0">{{ card.role.description }}</p>
+              }
+              <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                <ab-badge
+                  [variant]="isSystem(card.role) ? 'info-subtle' : 'secondary-subtle'"
+                  [label]="isSystem(card.role) ? 'Sistema' : 'Personalizado'"
+                />
+                <ab-badge
+                  [variant]="card.role.active ? 'success-subtle' : 'danger-subtle'"
+                  [label]="card.role.active ? 'Activo' : 'Inactivo'"
+                />
+              </div>
+            </ab-admin-card>
+          }
+        </div>
+      }
+
+      <div class="alert alert-info d-flex gap-2 mt-3" role="note">
+        <i class="bi bi-info-circle flex-shrink-0 mt-1" aria-hidden="true"></i>
+        <span>
+          Los roles personalizados todavía no dan permisos extra: un wellness_manager se comporta
+          como user.
+        </span>
+      </div>
+    </div>
+
+    <ab-bottom-sheet
+      #sheet
+      size="md"
+      [title]="editing() ? 'Editar rol' : 'Nuevo rol'"
+      [subtitle]="subtitle()"
+      [open]="formOpen()"
+      [beforeClose]="discardGuard"
+      (openChange)="closeForm()"
+    >
+      <form id="role-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @if (editingSystem()) {
+          <div class="alert alert-info py-2" role="note">
+            <ab-badge variant="info-subtle" label="Sistema" /> Es un rol del sistema: no se puede
+            renombrar ni desactivar. Solo cambia la descripción.
+          </div>
+        }
+        <ab-form-field
+          label="Nombre"
+          hint="Minúsculas sin tildes separadas por guion bajo, 3 a 40 caracteres."
+          [control]="form.controls.name"
+        >
+          <input
+            abFieldControl
+            class="form-control"
+            type="text"
+            formControlName="name"
+            placeholder="wellness_manager"
+            autocomplete="off"
+          />
+        </ab-form-field>
+        <ab-form-field
+          label="Descripción"
+          hint="Máximo 255 caracteres."
+          [control]="form.controls.description"
+        >
+          <textarea
+            abFieldControl
+            class="form-control"
+            rows="3"
+            formControlName="description"
+            autocomplete="off"
+          ></textarea>
+        </ab-form-field>
+        <div class="form-check form-switch mb-3">
+          <input
+            class="form-check-input"
+            type="checkbox"
+            role="switch"
+            id="role-active"
+            formControlName="active"
+          />
+          <label class="form-check-label" for="role-active">Activo</label>
+        </div>
+        <ab-api-alert [error]="formError()" />
+      </form>
+      <div sheetFooter class="ab-sheet-actions">
+        <button type="submit" form="role-form" class="btn btn-primary" [disabled]="store.saving()">
+          @if (store.saving()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          Guardar rol
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="sheet.requestClose()">
+          Cancelar
+        </button>
+      </div>
+    </ab-bottom-sheet>
+  }
+  @default {
+    <ab-loading variant="list" [count]="3" label="Cargando roles…" />
+  }
+}
+
+<ng-template #actions let-role>
+  <button
+    type="button"
+    class="btn btn-sm btn-outline-secondary me-1"
+    [attr.aria-label]="'Editar el rol ' + role.name"
+    (click)="edit(role)"
+  >
+    Editar
+  </button>
+  @if (!isSystem(role)) {
+    @if (role.active) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-danger"
+        [attr.aria-label]="'Desactivar el rol ' + role.name"
+        [disabled]="store.saving()"
+        (click)="deactivate(role)"
+      >
+        Desactivar
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-primary"
+        [attr.aria-label]="'Activar el rol ' + role.name"
+        [disabled]="store.saving()"
+        (click)="activate(role)"
+      >
+        Activar
+      </button>
+    }
+  }
+</ng-template>

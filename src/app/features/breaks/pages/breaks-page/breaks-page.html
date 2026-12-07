@@ -1,0 +1,162 @@
+<ab-page-header
+  title="Pausas activas"
+  subtitle="Elige una pausa según el tiempo que tienes, la zona del cuerpo y cómo te sientes."
+/>
+
+<section class="ab-filters card mb-4" aria-label="Filtros">
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-12 col-md-6 col-lg-6">
+        <span class="form-label d-none d-sm-block" aria-hidden="true">Buscar</span>
+        <div class="d-flex gap-2">
+          <ab-search-input
+            class="flex-grow-1"
+            placeholder="Nombre de la pausa…"
+            label="Buscar"
+            [value]="store.query()"
+            (queryChange)="store.setQuery($event)"
+          />
+          <button
+            type="button"
+            class="ab-filters-button btn btn-outline-secondary d-sm-none"
+            aria-haspopup="dialog"
+            (click)="sheetOpen.set(true)"
+          >
+            <i class="bi bi-sliders" aria-hidden="true"></i>
+            Filtros
+            @if (activeChips().length > 0) {
+              <span class="badge rounded-pill text-bg-primary" data-testid="filters-count">
+                {{ activeChips().length }}
+                <span class="visually-hidden">
+                  {{ activeChips().length === 1 ? 'filtro activo' : 'filtros activos' }}
+                </span>
+              </span>
+            }
+          </button>
+        </div>
+      </div>
+      <div class="col-6 col-md-3 col-lg-3 d-none d-sm-block">
+        <label class="form-label" for="ab-breaks-category">Categoría</label>
+        <select id="ab-breaks-category" class="form-select" (change)="onCategory($event)">
+          <option value="" [selected]="store.filters().categoryId === undefined">Todas</option>
+          @for (category of catalog.categories(); track category.id) {
+            <option [value]="category.id" [selected]="store.filters().categoryId === category.id">
+              {{ category.name }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-3 d-none d-sm-block">
+        <label class="form-label" for="ab-breaks-duration">Duración máxima</label>
+        <select id="ab-breaks-duration" class="form-select" (change)="onDuration($event)">
+          @for (option of durationOptions; track option.label) {
+            <option
+              [value]="option.value ?? ''"
+              [selected]="store.filters().maxDuration === option.value"
+            >
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="col-12 d-none d-sm-flex flex-wrap align-items-center gap-2">
+        <span class="text-body-secondary small">Intensidad:</span>
+        <ab-segmented
+          ariaLabel="Intensidad"
+          [options]="intensityOptions"
+          [value]="intensity()"
+          (valueChange)="onIntensity($event)"
+        />
+      </div>
+    </div>
+  </div>
+</section>
+
+@if (activeChips().length > 0) {
+  <ul class="ab-active-filters d-sm-none" aria-label="Filtros activos">
+    @for (chip of activeChips(); track chip.key) {
+      <li>
+        <button
+          type="button"
+          class="ab-active-chip"
+          [attr.aria-label]="'Quitar filtro ' + chip.label"
+          (click)="removeFilter(chip.key)"
+        >
+          {{ chip.label }}
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+<ab-bottom-sheet title="Filtros" [(open)]="sheetOpen">
+  <div class="ab-sheet-filters">
+    <p class="ab-sheet-label">Categoría</p>
+    <ab-filter-chips
+      ariaLabel="Categoría"
+      [options]="categoryChips()"
+      [value]="categoryValue()"
+      (valueChange)="onCategoryChip($event)"
+    />
+    <p class="ab-sheet-label">Duración máxima</p>
+    <ab-filter-chips
+      ariaLabel="Duración máxima"
+      [options]="durationChips"
+      [value]="durationValue()"
+      (valueChange)="onDurationChip($event)"
+    />
+    <p class="ab-sheet-label">Intensidad</p>
+    <ab-filter-chips
+      ariaLabel="Intensidad"
+      [options]="intensityOptions"
+      [value]="intensity()"
+      (valueChange)="onIntensity($event)"
+    />
+  </div>
+  <div sheetFooter class="d-grid gap-1">
+    <button type="button" class="btn btn-primary" (click)="sheetOpen.set(false)">
+      Ver {{ store.visible().length }}
+      {{ store.visible().length === 1 ? 'pausa' : 'pausas' }}
+    </button>
+    <button type="button" class="btn btn-link" (click)="clearSheetFilters()">
+      Limpiar filtros
+    </button>
+  </div>
+</ab-bottom-sheet>
+
+@if (store.status() === 'error') {
+  <ab-api-alert [error]="store.error()" />
+  <button type="button" class="btn btn-outline-primary" (click)="store.reload()">Reintentar</button>
+} @else if (store.loading() && store.items().length === 0) {
+  <ab-loading variant="cards" [count]="6" />
+} @else if (store.visible().length === 0 && store.status() === 'success') {
+  <ab-empty-state
+    icon="search"
+    title="No encontramos pausas con esos filtros"
+    message="Prueba con otra categoría, intensidad o duración."
+  >
+    <button type="button" class="btn btn-outline-primary" (click)="store.clearFilters()">
+      Quitar filtros
+    </button>
+  </ab-empty-state>
+} @else {
+  <p class="text-body-secondary small mb-3" aria-live="polite">
+    {{ store.visible().length }}
+    {{ store.visible().length === 1 ? 'pausa' : 'pausas' }}
+    @if (categorySummary()) {
+      · {{ categorySummary() }}
+    }
+  </p>
+  <div class="row g-4" [attr.aria-busy]="store.loading()">
+    @for (item of store.visible(); track item.id) {
+      <div class="col-md-6 col-lg-4">
+        <ab-break-card
+          [activeBreak]="item"
+          [categoryName]="catalog.categoryName(item.categoryId)"
+          (open)="open($event)"
+        />
+      </div>
+    }
+  </div>
+}
