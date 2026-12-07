@@ -1,0 +1,81 @@
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+
+# Compiled output
+/dist
+/tmp
+/out-tsc
+/bazel-out
+
+# Node
+/node_modules
+npm-debug.log
+yarn-error.log
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.history/*
+
+# Miscellaneous
+/.angular/cache
+.sass-cache/
+/connect.lock
+/coverage
+/libpeerconnection.log
+testem.log
+/typings
+__screenshots__/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Playwright
+/test-results
+/playwright-report
+/blob-report
+
+# Capacitor (native projects are versioned; build outputs and local files are not)
+/android/.gradle
+/android/build
+/android/app/build
+/android/app/release
+/android/capacitor-cordova-android-plugins
+/android/local.properties
+/android/.idea
+/android/app/src/main/assets/public
+/android/app/src/main/assets/capacitor.config.json
+/android/app/src/main/assets/capacitor.plugins.json
+/android/app/src/main/res/xml/config.xml
+/android/*.keystore
+/android/*.jks
+/ios/App/Pods
+/ios/App/build
+/ios/App/App/public
+/ios/App/App/capacitor.config.json
+/ios/App/App/config.xml
+/ios/DerivedData
+/ios/App/xcuserdata
+/ios/App/*.xcworkspace/xcuserdata
+/ios/capacitor-cordova-ios-plugins
+
+# Demo videos (large; shared outside the repo)
+/docs/demo/*.mp4
