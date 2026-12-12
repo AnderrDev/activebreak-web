@@ -78,89 +78,69 @@
   <ab-api-alert [error]="loadError" />
   <button type="button" class="btn btn-outline-primary" (click)="store.load()">Reintentar</button>
 } @else {
-  <div class="row g-4">
-    <section class="col-lg-7" aria-labelledby="ab-reminders-list-title">
-      <h2 id="ab-reminders-list-title" class="h6 text-body-secondary mb-3 d-none d-sm-block">
-        Mis recordatorios ({{ store.activeCount() }} de {{ store.maxActive }} activos)
-      </h2>
-      <h2 id="ab-reminders-list-title-xs" class="visually-hidden d-sm-none">Mis recordatorios</h2>
-      <ul class="list-unstyled d-grid gap-3 mb-0">
-        @for (item of store.items(); track item.reminder.id) {
-          <li>
-            <ab-reminder-card
-              [item]="item"
-              [selected]="editing()?.reminder?.id === item.reminder.id"
-              [busy]="store.saving()"
-              (edit)="edit(item)"
-              (remove)="store.deactivate(item)"
-              (activeChange)="store.setActive(item, $event)"
-            />
-          </li>
-        } @empty {
-          <li>
-            <ab-empty-state
-              icon="bell"
-              title="Aún no tienes recordatorios"
-              message="Crea uno para recibir avisos de tus pausas activas."
-            >
-              <button type="button" class="btn btn-primary" (click)="startNew()">
-                Crear recordatorio
-              </button>
-            </ab-empty-state>
-          </li>
-        }
-      </ul>
-    </section>
+  <section aria-labelledby="ab-reminders-list-title">
+    <h2 id="ab-reminders-list-title" class="h6 text-body-secondary mb-3 d-none d-sm-block">
+      Mis recordatorios ({{ store.activeCount() }} de {{ store.maxActive }} activos)
+    </h2>
+    <h2 id="ab-reminders-list-title-xs" class="visually-hidden d-sm-none">Mis recordatorios</h2>
+    <ul class="list-unstyled d-grid gap-3 mb-0">
+      @for (item of store.items(); track item.reminder.id) {
+        <li>
+          <ab-reminder-card
+            [item]="item"
+            [selected]="editing()?.reminder?.id === item.reminder.id"
+            [busy]="store.saving()"
+            (edit)="edit(item)"
+            (remove)="store.deactivate(item)"
+            (activeChange)="store.setActive(item, $event)"
+          />
+        </li>
+      } @empty {
+        <li>
+          <ab-empty-state
+            icon="bell"
+            title="Aún no tienes recordatorios"
+            message="Crea uno para recibir avisos de tus pausas activas."
+          >
+            <button type="button" class="btn btn-primary" (click)="startNew()">
+              Crear recordatorio
+            </button>
+          </ab-empty-state>
+        </li>
+      }
+    </ul>
+  </section>
+}
 
-    @if (wide()) {
-      <section class="col-lg-5" aria-labelledby="ab-reminder-form-title">
-        <div class="card">
-          <div class="card-body">
-            <h2 id="ab-reminder-form-title" class="h4 mb-3">
-              {{ editing() ? 'Editar recordatorio' : 'Nuevo recordatorio' }}
-            </h2>
-            <ab-reminder-form
-              [reminder]="editing()"
-              [saving]="store.saving()"
-              [error]="store.error()"
-              (submitted)="save($event)"
-              (cancelled)="cancel()"
-            />
-          </div>
-        </div>
-      </section>
-    }
+<ab-bottom-sheet
+  #sheet
+  [title]="editing() ? 'Editar recordatorio' : 'Nuevo recordatorio'"
+  [open]="sheetOpen()"
+  (openChange)="onSheetChange($event)"
+>
+  <ab-reminder-form
+    sheet
+    [formId]="sheetFormId"
+    [reminder]="editing()"
+    [saving]="store.saving()"
+    [error]="store.error()"
+    (submitted)="save($event)"
+    (cancelled)="sheet.requestClose()"
+  />
+  <div sheetFooter class="ab-sheet-actions">
+    <button
+      type="submit"
+      class="btn btn-primary"
+      [attr.form]="sheetFormId"
+      [disabled]="store.saving()"
+    >
+      @if (store.saving()) {
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      }
+      Guardar recordatorio
+    </button>
+    <button type="button" class="btn btn-outline-secondary" (click)="sheet.requestClose()">
+      Cancelar
+    </button>
   </div>
-}
-
-@if (!wide()) {
-  <ab-bottom-sheet
-    [title]="editing() ? 'Editar recordatorio' : 'Nuevo recordatorio'"
-    [open]="sheetOpen()"
-    (openChange)="sheetOpen.set($event)"
-  >
-    <ab-reminder-form
-      sheet
-      [formId]="sheetFormId"
-      [reminder]="editing()"
-      [saving]="store.saving()"
-      [error]="store.error()"
-      (submitted)="save($event)"
-      (cancelled)="cancel()"
-    />
-    <div sheetFooter class="d-grid gap-2">
-      <button
-        type="submit"
-        class="btn btn-primary"
-        [attr.form]="sheetFormId"
-        [disabled]="store.saving()"
-      >
-        @if (store.saving()) {
-          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-        }
-        Guardar recordatorio
-      </button>
-      <button type="button" class="btn btn-link" (click)="cancel()">Cancelar</button>
-    </div>
-  </ab-bottom-sheet>
-}
+</ab-bottom-sheet>

@@ -65,7 +65,7 @@ describe('LoginPage', () => {
     expect(text).toContain('Correo electrónico');
     expect(text).toContain('Contraseña');
     expect(button().textContent?.trim()).toBe('Entrar');
-    expect(text).toContain('Tu sesión dura 1 hora');
+    expect(text).toContain('Tu sesión queda abierta hasta que cierres aquí');
     expect(root.querySelector('a[href="/registro"]')?.textContent).toContain('Regístrate');
   });
 

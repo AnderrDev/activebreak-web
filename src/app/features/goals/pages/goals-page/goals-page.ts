@@ -53,9 +53,8 @@ export default class GoalsPage {
   /** The form is open (new goal when `editing` is null). */
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<Goal | null>(null);
+  /** Phones: filters render as chips instead of segmented. The form is always a modal. */
   protected readonly compact = signal(false);
-  /** The form sits next to the list (everywhere but phones). */
-  protected readonly inlineFormOpen = computed(() => this.formOpen() && !this.compact());
   protected readonly sheetFormId = 'ab-goal-sheet-form';
 
   protected readonly today = computed(() => todayInBogota(this.#clock.now()));

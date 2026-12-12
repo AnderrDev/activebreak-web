@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { ReminderScheduler } from '@core/notifications/reminder-scheduler';
 import { PlatformService } from '@core/platform/platform.service';
 import { ApiAlert, BottomSheet, EmptyState, Loading } from '@shared/ui';
@@ -14,10 +6,7 @@ import { ReminderCard } from '../../components/reminder-card/reminder-card';
 import { ReminderForm } from '../../components/reminder-form/reminder-form';
 import { ReminderFormValue, ReminderItem, RemindersStore } from '../../data-access/reminders.store';
 
-/** Width from which the form sits next to the list; below it opens as a bottom sheet. */
-const WIDE_QUERY = '(min-width: 992px)';
-
-/** Reminders screen (guide §15.4.7): list with «N de 3 activos» and the create/edit form. */
+/** Reminders screen (guide §15.4.7): list with «N de 3 activos» and the create/edit modal. */
 @Component({
   selector: 'ab-reminders-page',
   imports: [ApiAlert, BottomSheet, EmptyState, Loading, ReminderCard, ReminderForm],
@@ -47,27 +36,18 @@ export default class RemindersPage {
   /** Reminder loaded in the form; null = new one. */
   protected readonly editing = signal<ReminderItem | null>(null);
   protected readonly sheetOpen = signal(false);
-  protected readonly wide = signal(true);
   /** The explanatory notice was closed (until the page is opened again). */
   protected readonly noticeDismissed = signal(false);
   protected readonly sheetFormId = 'ab-reminder-sheet-form';
-  /** At the limit the «Nuevo» button is off where the form is a sheet (phones, tablets). */
+  /** At the limit the «Nuevo» button is off: the modal cannot create more reminders. */
   protected readonly limitReached = computed(
-    () => !this.wide() && this.store.activeCount() >= this.store.maxActive,
+    () => this.store.activeCount() >= this.store.maxActive,
   );
 
   private readonly form = viewChild(ReminderForm);
 
   constructor() {
     void this.store.load();
-
-    if (typeof matchMedia === 'function') {
-      const query = matchMedia(WIDE_QUERY);
-      this.wide.set(query.matches);
-      const onChange = (event: MediaQueryListEvent): void => this.wide.set(event.matches);
-      query.addEventListener('change', onChange);
-      inject(DestroyRef).onDestroy(() => query.removeEventListener('change', onChange));
-    }
   }
 
   protected startNew(): void {
@@ -95,16 +75,20 @@ export default class RemindersPage {
     }
   }
 
-  protected cancel(): void {
-    this.editing.set(null);
-    this.form()?.load(null);
-    this.sheetOpen.set(false);
+  /** The sheet closed by itself (backdrop on phones, Esc, close button). */
+  protected onSheetChange(open: boolean): void {
+    this.sheetOpen.set(open);
+    if (!open) {
+      this.editing.set(null);
+      this.form()?.load(null);
+      this.store.clearError();
+    }
   }
 
   #load(item: ReminderItem | null): void {
     this.store.clearError();
     this.editing.set(item);
     this.form()?.load(item);
-    if (!this.wide()) this.sheetOpen.set(true);
+    this.sheetOpen.set(true);
   }
 }
