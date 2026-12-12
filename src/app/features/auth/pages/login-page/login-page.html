@@ -1,0 +1,105 @@
+<div class="container-fluid">
+  <div class="row min-vh-100">
+    <aside
+      class="col-lg-6 d-none d-lg-flex flex-column justify-content-between bg-dark text-white ab-auth-aside"
+    >
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-5">
+          <span
+            class="ab-logo d-inline-flex align-items-center justify-content-center rounded bg-primary"
+          >
+            <i class="bi bi-activity" aria-hidden="true"></i>
+          </span>
+          <span class="font-heading fs-4">ActiveBreak</span>
+        </div>
+        <p class="fs-1 font-heading">Cinco minutos de movimiento cambian tu jornada.</p>
+        <p class="lead text-white-50">
+          Pausas activas con video guía, recordatorios en tu horario, metas semanales y un historial
+          claro de lo que has hecho.
+        </p>
+      </div>
+      <p class="small text-white-50 mb-0">Universidad Minuto de Dios · Proyecto ActiveBreak</p>
+    </aside>
+
+    <main class="col-12 col-lg-6 d-flex flex-column py-4 pt-lg-5 px-3 px-md-5">
+      <div class="d-flex align-items-center gap-2 mb-4 d-lg-none">
+        <span
+          class="ab-logo d-inline-flex align-items-center justify-content-center rounded bg-primary text-white"
+        >
+          <i class="bi bi-activity" aria-hidden="true"></i>
+        </span>
+        <span class="font-heading fs-4">ActiveBreak</span>
+      </div>
+
+      <div class="ab-auth-wrap mx-auto w-100 mt-lg-3">
+        <div class="ab-auth-card card">
+          <div class="card-body">
+            <h1 class="h2">Inicia sesión</h1>
+            <p class="text-body-secondary">Usa el correo con el que te registraste.</p>
+
+            <ab-api-alert [error]="error()" />
+
+            <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+              <ab-form-field label="Correo electrónico" [control]="form.controls.email">
+                <input
+                  abFieldControl
+                  class="form-control"
+                  type="email"
+                  formControlName="email"
+                  autocomplete="username"
+                  inputmode="email"
+                  enterkeyhint="next"
+                  autocapitalize="none"
+                  spellcheck="false"
+                />
+              </ab-form-field>
+              <ab-form-field label="Contraseña" [control]="form.controls.password">
+                <div class="input-group">
+                  <input
+                    abFieldControl
+                    class="form-control"
+                    [type]="pw.visible() ? 'text' : 'password'"
+                    formControlName="password"
+                    autocomplete="current-password"
+                    enterkeyhint="go"
+                  />
+                  <ab-password-toggle #pw />
+                </div>
+              </ab-form-field>
+              <button
+                type="submit"
+                class="btn btn-primary w-100"
+                [disabled]="saving() || rateLimited()"
+              >
+                @if (saving()) {
+                  <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                }
+                Entrar
+              </button>
+            </form>
+
+            <p class="text-center text-body-secondary mt-4 mb-2">
+              ¿Aún no tienes cuenta? <a routerLink="/registro">Regístrate</a>
+            </p>
+            <p class="small text-body-secondary mb-0">
+              Tu sesión queda abierta hasta que cierres aquí.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      @if (showInstall()) {
+        <section
+          class="d-sm-none mt-auto rounded bg-primary-subtle text-primary-emphasis p-3"
+          aria-labelledby="ab-install-title"
+        >
+          <h2 class="h6" id="ab-install-title">Instala ActiveBreak</h2>
+          <p class="small">
+            Añádela a tu pantalla de inicio para recibir los avisos de tus recordatorios.
+          </p>
+          <button type="button" class="btn btn-primary btn-sm" (click)="install()">Instalar</button>
+        </section>
+      }
+    </main>
+  </div>
+</div>

@@ -1,0 +1,71 @@
+<form id="break-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <ab-form-field label="Nombre" hint="3 a 100 caracteres." [control]="form.controls.name">
+    <input
+      #nameInput
+      abFieldControl
+      class="form-control"
+      formControlName="name"
+      autocomplete="off"
+    />
+  </ab-form-field>
+
+  <ab-form-field
+    label="Descripción"
+    hint="Máximo 1000 caracteres. Es la guía en texto del ejercicio."
+    [control]="form.controls.description"
+  >
+    <textarea abFieldControl class="form-control" rows="4" formControlName="description"></textarea>
+  </ab-form-field>
+
+  <ab-form-field label="Categoría" [control]="form.controls.categoryId">
+    <select abFieldControl class="form-select" formControlName="categoryId">
+      <option [ngValue]="null">Selecciona una categoría</option>
+      @for (category of categories(); track category.id) {
+        <option [ngValue]="category.id">{{ category.name }}</option>
+      }
+    </select>
+  </ab-form-field>
+
+  <div class="row gx-3">
+    <div class="col-12 col-sm-6">
+      <ab-form-field
+        label="Duración (min)"
+        hint="De 1 a 30 minutos."
+        [control]="form.controls.durationMinutes"
+      >
+        <input
+          abFieldControl
+          class="form-control"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="30"
+          step="1"
+          formControlName="durationMinutes"
+        />
+      </ab-form-field>
+    </div>
+    <div class="col-12 col-sm-6">
+      <ab-form-field label="Intensidad" [control]="form.controls.intensity">
+        <select abFieldControl class="form-select" formControlName="intensity">
+          @for (option of intensities; track option.value) {
+            <option [ngValue]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </ab-form-field>
+    </div>
+  </div>
+
+  <div class="form-check form-switch mb-3">
+    <input
+      class="form-check-input"
+      type="checkbox"
+      role="switch"
+      [id]="activeId"
+      formControlName="active"
+    />
+    <label class="form-check-label" [for]="activeId">Visible en el catálogo (activa)</label>
+  </div>
+
+  <ab-api-alert [error]="alert()" />
+</form>

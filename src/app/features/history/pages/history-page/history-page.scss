@@ -1,0 +1,14 @@
+// Summary tiles: three narrow columns on phones, so the cards give up padding and type size
+// instead of letting «Completadas» spill out of the tile (M-17).
+@media (max-width: 575.98px) {
+  :host ::ng-deep .history-stats {
+    .card-body {
+      padding: 0.75rem;
+    }
+
+    .small {
+      font-size: 0.75rem;
+      overflow-wrap: anywhere;
+    }
+  }
+}

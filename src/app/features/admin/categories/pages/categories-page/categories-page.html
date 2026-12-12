@@ -1,0 +1,162 @@
+<h1 class="visually-hidden d-sm-none">Categorías de pausa</h1>
+<ab-page-header
+  class="d-none d-sm-block"
+  eyebrow="Administración"
+  title="Categorías de pausa"
+  subtitle="Agrupan el catálogo por zona del cuerpo o tipo de ejercicio."
+>
+  <button type="button" class="btn btn-primary" (click)="edit(null)">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva categoría
+  </button>
+</ab-page-header>
+
+<div class="d-flex align-items-center justify-content-between gap-2 mb-3 d-sm-none">
+  <p class="text-body-secondary mb-0">{{ count() }}</p>
+  <button type="button" class="btn btn-primary" aria-label="Nueva categoría" (click)="edit(null)">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nuevo
+  </button>
+</div>
+
+<div>
+  <ab-api-alert [error]="store.actionError()" />
+
+  @if (store.loading()) {
+    <ab-loading variant="list" [count]="4" />
+  } @else if (store.error(); as loadError) {
+    <ab-api-alert [error]="loadError" />
+    <button type="button" class="btn btn-outline-primary" (click)="store.load()">Reintentar</button>
+  } @else if (store.rows().length === 0) {
+    <ab-empty-state
+      icon="tag"
+      title="Aún no hay categorías"
+      message="Crea la primera con «Nueva categoría»."
+    />
+  } @else {
+    <ng-template #actions let-category>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [attr.aria-label]="'Editar ' + category.name"
+        (click)="edit(category.id)"
+      >
+        Editar
+      </button>
+      @if (category.active) {
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-danger"
+          [attr.aria-label]="'Desactivar ' + category.name"
+          (click)="deactivate(category)"
+        >
+          Desactivar
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          [attr.aria-label]="'Reactivar ' + category.name"
+          (click)="store.reactivate(category)"
+        >
+          Reactivar
+        </button>
+      }
+    </ng-template>
+
+    <div class="card d-none d-sm-block">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <caption class="visually-hidden">
+            Categorías de pausa
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="text-body-secondary small fw-semibold">Nombre</th>
+              <th scope="col" class="text-body-secondary small fw-semibold">Descripción</th>
+              <th scope="col" class="text-body-secondary small fw-semibold text-nowrap">
+                Pausas activas
+              </th>
+              <th scope="col" class="text-body-secondary small fw-semibold">Estado</th>
+              <th scope="col" class="text-body-secondary small fw-semibold">
+                <span class="visually-hidden">Acciones</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (category of store.rows(); track category.id) {
+              <tr [class.text-body-secondary]="!category.active">
+                <th scope="row" class="fw-normal">{{ category.name }}</th>
+                <td>{{ category.description }}</td>
+                <td>{{ category.activeBreaks }}</td>
+                <td>
+                  <ab-badge
+                    [variant]="category.active ? 'success-subtle' : 'secondary-subtle'"
+                    [label]="category.active ? 'Activo' : 'Inactivo'"
+                  />
+                </td>
+                <td class="text-end text-nowrap">
+                  <div class="d-inline-flex gap-2">
+                    <ng-container
+                      [ngTemplateOutlet]="actions"
+                      [ngTemplateOutletContext]="{ $implicit: category }"
+                    />
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="d-grid gap-2 d-sm-none" role="list" aria-label="Categorías de pausa">
+      @for (card of cards(); track card.category.id) {
+        <ab-admin-card
+          [title]="card.category.name"
+          [inactive]="!card.category.active"
+          [actions]="card.actions"
+          [menuLabel]="'Más acciones de ' + card.category.name"
+        >
+          @if (card.category.description) {
+            <p class="small text-body-secondary mb-0">{{ card.category.description }}</p>
+          }
+          <p class="small text-body-secondary mb-0">
+            Pausas activas: {{ card.category.activeBreaks }}
+          </p>
+          <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+            <ab-badge
+              [variant]="card.category.active ? 'success-subtle' : 'danger-subtle'"
+              [label]="card.category.active ? 'Activo' : 'Inactivo'"
+            />
+          </div>
+        </ab-admin-card>
+      }
+    </div>
+  }
+</div>
+
+<ab-bottom-sheet
+  #sheet
+  size="md"
+  [title]="store.selected() ? 'Editar categoría' : 'Nueva categoría'"
+  [subtitle]="subtitle()"
+  [open]="sheetOpen()"
+  [beforeClose]="discardGuard"
+  (openChange)="closeSheet()"
+>
+  <ab-category-form
+    [category]="store.selected()"
+    [error]="store.formError()"
+    (submitted)="save($event)"
+  />
+  <div sheetFooter class="ab-sheet-actions">
+    <button type="submit" form="category-form" class="btn btn-primary" [disabled]="store.saving()">
+      @if (store.saving()) {
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      }
+      Guardar categoría
+    </button>
+    <button type="button" class="btn btn-outline-secondary" (click)="sheet.requestClose()">
+      Cancelar
+    </button>
+  </div>
+</ab-bottom-sheet>

@@ -1,0 +1,125 @@
+.ab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ab-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ab-open {
+  width: 100%;
+  margin-top: auto;
+}
+
+.ab-novideo-mobile {
+  display: none;
+}
+
+.ab-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+// Two lines of description at most, so every card in a row has the same height.
+.ab-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+// Compact horizontal card on phones (design movil/03): the «Ver pausa» button stays in the DOM
+// (accessible name, keyboard) but stretches over the whole card instead of showing as a block.
+@media (max-width: 575.98px) {
+  .ab-break-card {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .ab-media {
+    --bs-aspect-ratio: 100%;
+    flex: 0 0 4.5rem;
+    width: 4.5rem;
+    border-radius: var(--bs-border-radius);
+    overflow: hidden;
+
+    .ab-play {
+      width: 2rem;
+      height: 2rem;
+
+      .bi {
+        font-size: 1.25rem;
+      }
+    }
+  }
+
+  .ab-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0;
+  }
+
+  .ab-title {
+    flex: 0 0 100%;
+    order: -1;
+    font-size: 1rem;
+  }
+
+  .ab-badges {
+    display: contents;
+  }
+
+  // M-11: without video the tile shows the category icon on a light tint (no «Sin video» text).
+  .ab-novideo {
+    background-color: var(--bs-primary-bg-subtle) !important;
+    color: var(--bs-primary) !important;
+
+    .ab-novideo-desktop,
+    .ab-novideo-label {
+      display: none;
+    }
+
+    .ab-novideo-mobile {
+      display: inline-block;
+      font-size: 1.5rem;
+    }
+  }
+
+  .ab-description,
+  .ab-category-badge {
+    display: none;
+  }
+
+  .ab-open {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: transparent;
+    font-size: 0;
+    border-radius: var(--bs-card-border-radius);
+
+    &:focus-visible {
+      outline: 2px solid var(--bs-primary);
+      outline-offset: 2px;
+    }
+  }
+}

@@ -1,0 +1,103 @@
+<header class="d-flex align-items-start justify-content-between gap-3 mb-3 mb-sm-4">
+  <div class="min-w-0">
+    <h1 class="mb-1">Metas semanales</h1>
+    <p class="text-body-secondary mb-0 d-none d-sm-block">
+      Ponte un objetivo de pausas completadas. El avance se calcula solo con tu historial.
+    </p>
+  </div>
+  <button
+    type="button"
+    class="btn btn-primary flex-shrink-0 ab-new-btn"
+    aria-label="Nueva meta"
+    (click)="openNew()"
+  >
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    <span class="d-sm-none">Nueva</span>
+    <span class="d-none d-sm-inline">Nueva meta</span>
+  </button>
+</header>
+
+<div class="mb-3 mb-sm-4">
+  @if (compact()) {
+    <ab-filter-chips
+      ariaLabel="Estado de la meta"
+      [options]="filters"
+      [value]="store.filter()"
+      (valueChange)="setFilter($event)"
+    />
+  } @else {
+    <ab-segmented
+      ariaLabel="Estado de la meta"
+      [options]="filters"
+      [value]="store.filter()"
+      (valueChange)="setFilter($event)"
+    />
+  }
+</div>
+
+<div>
+  @if (store.loading() && store.goals().length === 0) {
+    <ab-loading variant="list" [count]="3" label="Cargando metas…" />
+  } @else if (store.error(); as error) {
+    <ab-api-alert [error]="error" />
+    <button type="button" class="btn btn-outline-primary" (click)="store.load()">Reintentar</button>
+  } @else {
+    <div class="d-flex flex-column gap-3">
+      @for (goal of store.visibleGoals(); track goal.id) {
+        <ab-goal-card [goal]="goal" (edit)="openEdit($event)" (remove)="remove($event)" />
+      } @empty {
+        @if (store.goals().length === 0) {
+          <ab-empty-state
+            icon="bullseye"
+            title="Aún no tienes metas"
+            message="Crea una meta semanal para mantener el hábito de las pausas."
+          >
+            <button type="button" class="btn btn-primary" (click)="openNew()">
+              Crear mi primera meta
+            </button>
+          </ab-empty-state>
+        } @else {
+          <ab-empty-state
+            icon="bullseye"
+            title="No hay metas en este estado"
+            message="Prueba con otra pestaña para ver el resto de tus metas."
+          />
+        }
+      }
+    </div>
+  }
+</div>
+
+<ab-bottom-sheet
+  #sheet
+  [title]="editing() ? 'Editar meta' : 'Nueva meta'"
+  [open]="formOpen()"
+  (openChange)="onSheetChange($event)"
+>
+  <ab-goal-form
+    sheet
+    [formId]="sheetFormId"
+    [goal]="editing()"
+    [defaults]="defaults()"
+    [today]="today()"
+    [saving]="store.saving()"
+    [error]="store.saveError()"
+    (submitted)="save($event)"
+  />
+  <div sheetFooter class="ab-sheet-actions">
+    <button
+      type="submit"
+      class="btn btn-primary"
+      [attr.form]="sheetFormId"
+      [disabled]="store.saving()"
+    >
+      @if (store.saving()) {
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      }
+      {{ editing() ? 'Guardar meta' : 'Crear meta' }}
+    </button>
+    <button type="button" class="btn btn-outline-secondary" (click)="sheet.requestClose()">
+      Cancelar
+    </button>
+  </div>
+</ab-bottom-sheet>

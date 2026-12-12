@@ -1,0 +1,11 @@
+node_modules
+dist
+.angular
+.git
+.vscode
+coverage
+*.md
+.env*
+CLAUDE.md
+AGENTS.md
+.claude

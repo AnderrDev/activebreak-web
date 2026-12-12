@@ -1,0 +1,29 @@
+// App shell: full-height column; room for the mobile bottom nav (< sm).
+body {
+  min-height: 100dvh;
+  background-color: var(--bs-tertiary-bg);
+  // Edge-to-edge screens (native app, iOS standalone): content stays out of the notch, the status
+  // bar and the home indicator. The navbar and the bottom nav add their own share.
+  padding: var(--ab-safe-top) var(--ab-safe-right) var(--ab-safe-bottom) var(--ab-safe-left);
+}
+
+// Native app: the status bar is brand colored with light text (FE-26). The web content goes under
+// it, so a strip of the brand color covers the safe area at the top on every screen.
+.ab-native body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--ab-safe-top);
+  background-color: var(--bs-primary);
+  z-index: $zindex-fixed;
+}
+
+.ab-main {
+  padding-block: map-get($spacers, 4);
+
+  @include media-breakpoint-down(sm) {
+    padding-bottom: calc(var(--ab-bottom-nav-height) + #{map-get($spacers, 3)});
+  }
+}

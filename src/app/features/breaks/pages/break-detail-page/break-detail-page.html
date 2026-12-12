@@ -1,0 +1,107 @@
+@if (breakId() === null || store.notFound()) {
+  <ab-not-found />
+} @else if (store.status() === 'error') {
+  <ab-api-alert [error]="store.error()" />
+  <a class="btn btn-outline-primary" routerLink="/pausas">Volver al catálogo</a>
+} @else if (store.activeBreak(); as item) {
+  <nav class="d-none d-sm-block small mb-3" aria-label="Ruta de navegación">
+    <a routerLink="/pausas">Pausas</a>
+    <span class="text-body-secondary"> / {{ item.name }}</span>
+  </nav>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <article class="ab-detail-card card">
+        <div class="card-body">
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            @if (categoryName()) {
+              <ab-badge variant="secondary-subtle" [label]="categoryName()" />
+            }
+            <ab-badge variant="secondary-subtle" [label]="item.durationMinutes | minutes" />
+            <ab-badge
+              [variant]="item.intensity | intensityVariant"
+              [label]="'Intensidad ' + (item.intensity | intensityLabel | lowercase)"
+            />
+          </div>
+          <h1 class="mb-2">{{ item.name }}</h1>
+          @if (item.description) {
+            <p
+              class="text-body-secondary mb-0"
+              [class.d-none]="!item.hasVideo"
+              [class.d-sm-block]="!item.hasVideo"
+            >
+              {{ item.description }}
+            </p>
+          }
+        </div>
+      </article>
+
+      @if (!item.hasVideo) {
+        <section class="ab-howto d-sm-none" aria-labelledby="ab-howto-title" data-testid="howto">
+          <div class="ab-howto-head">
+            <span class="ab-howto-icon" aria-hidden="true"><i class="bi bi-layers"></i></span>
+            <div>
+              <p class="ab-overline mb-0" id="ab-howto-title">Cómo hacerla</p>
+              <p class="ab-howto-meta mb-0">
+                @if (steps().length > 0) {
+                  {{ steps().length }} pasos ·
+                }
+                {{ item.durationMinutes | minutes }}
+              </p>
+            </div>
+          </div>
+          @if (steps().length > 0) {
+            <ol class="ab-howto-steps">
+              @for (step of steps(); track $index) {
+                <li>{{ step }}</li>
+              }
+            </ol>
+          } @else {
+            <p class="mb-0">
+              {{
+                item.description || 'Sigue el ritmo del cronómetro y haz el ejercicio con calma.'
+              }}
+            </p>
+          }
+        </section>
+      }
+    </div>
+
+    <div class="col-lg-4">
+      <section class="card mb-3 d-none d-sm-block" aria-labelledby="ab-detail-ready">
+        <div class="card-body d-grid gap-2">
+          <h2 class="h5 mb-0" id="ab-detail-ready">¿Listo?</h2>
+          <p class="text-body-secondary mb-1">
+            @if (item.hasVideo) {
+              Al iniciar, el video guía se reproduce junto al cronómetro de
+              {{ item.durationMinutes | minutes }}.
+            } @else {
+              Esta pausa no tiene video: sigue las instrucciones en texto mientras corre el
+              cronómetro de {{ item.durationMinutes | minutes }}.
+            }
+          </p>
+          <a
+            class="btn btn-primary"
+            [routerLink]="['/pausas', item.id, 'en-curso']"
+            (click)="fullscreen.enter()"
+          >
+            Empezar pausa
+          </a>
+          <a class="btn btn-outline-secondary" routerLink="/pausas">Volver al catálogo</a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <ab-sticky-action-bar class="d-sm-none">
+    <a
+      class="btn btn-primary w-100"
+      [routerLink]="['/pausas', item.id, 'en-curso']"
+      (click)="fullscreen.enter()"
+    >
+      Empezar pausa · {{ item.durationMinutes | minutes }}
+    </a>
+  </ab-sticky-action-bar>
+} @else {
+  <ab-loading variant="spinner" />
+}

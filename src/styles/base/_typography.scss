@@ -1,0 +1,38 @@
+// Fonts served from the project (they keep working offline in the PWA). Latin subset only
+// (Spanish needs nothing else), so the service worker prefetches a few small files.
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/plus-jakarta-sans/latin-700.css';
+@import '@fontsource/plus-jakarta-sans/latin-800.css';
+
+.font-heading {
+  font-family: $headings-font-family;
+  font-weight: $headings-font-weight;
+}
+
+// Mobile type scale (G8 / M-05): below 576 px the page title is 28 px and section titles 20 px.
+// From `sm` up the Bootstrap values (32 px / 24 px) stay.
+@include media-breakpoint-down(sm) {
+  h1,
+  .h1 {
+    font-size: 1.75rem;
+  }
+
+  h2,
+  .h2 {
+    font-size: 1.25rem;
+  }
+}
+
+// Card section label («Meta de la semana», «Próximo recordatorio»): one style everywhere.
+.ab-overline {
+  margin-bottom: map-get($spacers, 1);
+  font-size: 0.75rem;
+  font-weight: $font-weight-semibold;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}

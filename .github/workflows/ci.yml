@@ -1,0 +1,61 @@
+# Continuous integration of the ActiveBreak web app.
+#
+#   - Every pull request to main or dev: format check, lint, unit tests, production build and Docker build.
+#   - Every push to main: the same, then publishes the image on Docker Hub.
+#
+# Secrets (Settings -> Secrets and variables -> Actions), the same ones as the backend:
+#   DOCKER_USERNAME (Docker Hub user) and DOCKER_TOKEN (Docker Hub access token)
+name: CI Web ActiveBreak
+
+on:
+  pull_request:
+    branches:
+      - main
+      - dev
+  push:
+    branches:
+      - main
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:ci
+
+      - name: Production build
+        run: npm run build
+
+      - name: Build Docker image
+        run: docker build -t activebreak-web:ci .
+
+      - name: Log in to Docker Hub
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      - name: Publish image on Docker Hub
+        if: github.event_name == 'push'
+        run: |
+          docker tag activebreak-web:ci ${{ secrets.DOCKER_USERNAME }}/activebreak-web:latest
+          docker push ${{ secrets.DOCKER_USERNAME }}/activebreak-web:latest

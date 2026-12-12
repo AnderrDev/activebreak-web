@@ -1,0 +1,81 @@
+<fieldset class="mb-3">
+  <legend class="form-label fs-6">Video demostrativo</legend>
+
+  @if (!saved()) {
+    <p class="form-text">
+      Guarda la pausa primero: el video se sube cuando ya tiene identificador.
+    </p>
+  }
+
+  <ab-file-drop
+    class="d-block"
+    [accept]="accept"
+    [maxBytes]="maxBytes"
+    [disabled]="disabled()"
+    [hint]="hint()"
+    (fileSelected)="fileSelected.emit($event)"
+    (fileRejected)="fileRejected.emit($event)"
+  />
+
+  @if (storageError(); as storage) {
+    <div class="mt-2">
+      <ab-api-alert [error]="storage" variant="warning" />
+      <p class="form-text mt-0">
+        La carga de videos está deshabilitada hasta que se configure el almacenamiento (variables S3
+        del servidor).
+      </p>
+    </div>
+  }
+
+  @if (file(); as selectedFile) {
+    <div class="mt-3">
+      <div class="d-flex justify-content-between small mb-1">
+        <span>{{ fileLabel() }}</span>
+        @if (uploading()) {
+          <span>{{ progress() }} %</span>
+        }
+      </div>
+      @if (uploading()) {
+        <ab-progress [value]="progress()" [label]="'Subiendo ' + selectedFile.name" />
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary mt-2"
+          (click)="cancelled.emit()"
+        >
+          Cancelar subida
+        </button>
+      }
+    </div>
+  }
+
+  <div class="mt-2">
+    <ab-api-alert [error]="error()" />
+    @if (canRetry()) {
+      <button type="button" class="btn btn-sm btn-outline-primary" (click)="retried.emit()">
+        Reintentar
+      </button>
+    }
+  </div>
+
+  @if (preview(); as video) {
+    <div class="mt-3">
+      <ab-video-player
+        [src]="video.url"
+        [mimeType]="video.mimeType"
+        [startAt]="previewStartAt()"
+        (expired)="previewExpired.emit($event)"
+      />
+    </div>
+  }
+
+  @if (saved() && hasVideo()) {
+    <button
+      type="button"
+      class="btn btn-outline-danger mt-3"
+      [disabled]="busy()"
+      (click)="retire.emit()"
+    >
+      Retirar video
+    </button>
+  }
+</fieldset>

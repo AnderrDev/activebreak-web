@@ -1,0 +1,203 @@
+<h1 class="visually-hidden d-sm-none">Pausas y videos</h1>
+<ab-page-header
+  class="d-none d-sm-block"
+  eyebrow="Administración"
+  title="Pausas y videos"
+  subtitle="Catálogo de ejercicios y su video demostrativo."
+>
+  <button type="button" class="btn btn-primary" (click)="newBreak()">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva pausa
+  </button>
+</ab-page-header>
+
+<div class="d-flex align-items-center justify-content-between gap-2 mb-3 d-sm-none">
+  <p class="text-body-secondary mb-0">{{ count() }}</p>
+  <button type="button" class="btn btn-primary" aria-label="Nueva pausa" (click)="newBreak()">
+    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nuevo
+  </button>
+</div>
+
+<div>
+  <ab-api-alert [error]="store.actionError()" />
+
+  @if (store.loading()) {
+    <ab-loading variant="list" [count]="4" />
+  } @else if (store.error(); as loadError) {
+    <ab-api-alert [error]="loadError" />
+    <button type="button" class="btn btn-outline-primary" (click)="store.load()">Reintentar</button>
+  } @else if (store.rows().length === 0) {
+    <ab-empty-state
+      icon="activity"
+      title="Aún no hay pausas"
+      message="Crea la primera con «Nueva pausa»."
+    />
+  } @else {
+    <ng-template #actions let-item>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        [attr.aria-label]="'Editar ' + item.name"
+        (click)="edit(item.id)"
+      >
+        Editar
+      </button>
+      @if (item.active) {
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-danger"
+          [attr.aria-label]="'Retirar ' + item.name"
+          (click)="deactivate(item)"
+        >
+          Retirar
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          [attr.aria-label]="'Reactivar ' + item.name"
+          (click)="store.reactivate(item)"
+        >
+          Reactivar
+        </button>
+      }
+    </ng-template>
+
+    <div class="card d-none d-sm-block">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <caption class="visually-hidden">
+            Pausas activas del catálogo, incluidas las inactivas
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="text-body-secondary small fw-semibold">Nombre</th>
+              <th scope="col" class="text-body-secondary small fw-semibold">Categoría</th>
+              <th scope="col" class="text-body-secondary small fw-semibold">Duración</th>
+              <th scope="col" class="text-body-secondary small fw-semibold">Video</th>
+              <th scope="col" class="text-body-secondary small fw-semibold">Estado</th>
+              <th scope="col" class="text-body-secondary small fw-semibold">
+                <span class="visually-hidden">Acciones</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of store.rows(); track item.id) {
+              <tr [class.text-body-secondary]="!item.active">
+                <th scope="row" class="fw-normal">
+                  <span class="d-block">{{ item.name }}</span>
+                  <ab-badge
+                    [variant]="item.intensity | intensityVariant"
+                    [label]="item.intensity | intensityLabel"
+                  />
+                </th>
+                <td>{{ item.categoryName }}</td>
+                <td class="text-nowrap">{{ item.durationMinutes | minutes }}</td>
+                <td>
+                  <ab-badge
+                    [variant]="item.hasVideo ? 'success-subtle' : 'warning-subtle'"
+                    [label]="item.hasVideo ? 'Con video' : 'Sin video'"
+                  />
+                </td>
+                <td>
+                  <ab-badge
+                    [variant]="item.active ? 'success-subtle' : 'secondary-subtle'"
+                    [label]="item.active ? 'Activo' : 'Inactivo'"
+                  />
+                </td>
+                <td class="text-end text-nowrap">
+                  <div class="d-inline-flex gap-2">
+                    <ng-container
+                      [ngTemplateOutlet]="actions"
+                      [ngTemplateOutletContext]="{ $implicit: item }"
+                    />
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="d-grid gap-2 d-sm-none" role="list" aria-label="Pausas del catálogo">
+      @for (card of cards(); track card.item.id) {
+        <ab-admin-card
+          [title]="card.item.name"
+          [inactive]="!card.item.active"
+          [actions]="card.actions"
+          [menuLabel]="'Más acciones de ' + card.item.name"
+        >
+          <p class="small text-body-secondary mb-0">
+            {{ card.item.categoryName }} · {{ card.item.durationMinutes | minutes }}
+          </p>
+          <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+            <ab-badge
+              [variant]="card.item.intensity | intensityVariant"
+              [label]="card.item.intensity | intensityLabel"
+            />
+            <ab-badge
+              [variant]="card.item.hasVideo ? 'success-subtle' : 'warning-subtle'"
+              [label]="card.item.hasVideo ? 'Con video' : 'Sin video'"
+            />
+            <ab-badge
+              [variant]="card.item.active ? 'success-subtle' : 'danger-subtle'"
+              [label]="card.item.active ? 'Activo' : 'Inactivo'"
+            />
+          </div>
+        </ab-admin-card>
+      }
+    </div>
+  }
+</div>
+
+<ab-bottom-sheet
+  #sheet
+  size="xl"
+  [title]="store.selected() ? 'Editar pausa' : 'Nueva pausa'"
+  [subtitle]="subtitle()"
+  [open]="sheetOpen()"
+  [beforeClose]="discardGuard"
+  (openChange)="closeSheet()"
+>
+  <div class="row gx-lg-5">
+    <div class="col-12 col-lg-7">
+      <ab-break-form
+        [item]="store.selected()"
+        [categories]="store.activeCategories()"
+        [error]="store.formError()"
+        (submitted)="save($event)"
+      />
+    </div>
+    <div class="col-12 col-lg-5">
+      <ab-break-video-panel
+        [saved]="store.selected() !== null"
+        [hasVideo]="!!store.selected()?.hasVideo"
+        [uploading]="store.upload().uploading"
+        [progress]="store.upload().progress"
+        [file]="store.upload().file"
+        [error]="store.videoError()"
+        [storageError]="store.storageError()"
+        [preview]="store.preview()"
+        [previewStartAt]="store.previewStartAt()"
+        [busy]="store.upload().uploading || store.retiring()"
+        (fileSelected)="upload($event)"
+        (fileRejected)="store.rejectFile($event)"
+        (cancelled)="store.cancelUpload()"
+        (retried)="store.retryUpload()"
+        (previewExpired)="store.refreshPreview($event)"
+        (retire)="retireVideo()"
+      />
+    </div>
+  </div>
+  <div sheetFooter class="ab-sheet-actions">
+    <button type="submit" form="break-form" class="btn btn-primary" [disabled]="store.saving()">
+      @if (store.saving()) {
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      }
+      Guardar pausa
+    </button>
+    <button type="button" class="btn btn-outline-secondary" (click)="sheet.requestClose()">
+      Cancelar
+    </button>
+  </div>
+</ab-bottom-sheet>

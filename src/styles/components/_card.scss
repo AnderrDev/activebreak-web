@@ -1,0 +1,12 @@
+// Cards in the design have no shadow and a 1 px border; the icon tile is shared by stat cards.
+.card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ab-card-icon-size);
+  height: var(--ab-card-icon-size);
+  border-radius: $border-radius;
+  background-color: var(--ab-primary-subtle);
+  color: var(--bs-primary);
+  font-size: 1.25rem;
+}
